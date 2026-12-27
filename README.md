@@ -1,11 +1,11 @@
 # ZeroAlergias
 
-Dos apps web para que la gente con alergias alimentarias coma fuera sin sustos:
+Dos apps web para que la gente con alergias alimentarias vea qué alérgenos declara cada restaurante en sus platos:
 
 | App | Carpeta | Para quién |
 |---|---|---|
 | **ZeroAlergias · cocina** | [`restaurante/`](restaurante/) | El restaurante marca los platos, sus alérgenos y trazas, e imprime **una vez** un cartel con un QR fijo. Al empezar elige si trabaja con **menú del día** (cambia cada día) o con **carta fija** (siempre la misma, con las secciones que quiera: Carnes, Pescados, Pizzas…); se puede cambiar en Ajustes. |
-| **ZeroAlergias** | [`alergias/`](alergias/) | El cliente alérgico crea su perfil (alérgenos + si tolera trazas), escanea el QR y ve al momento qué platos puede comer. |
+| **ZeroAlergias** | [`alergias/`](alergias/) | El cliente alérgico crea su perfil (alérgenos + si tolera trazas), escanea el QR y ve al momento en qué platos ha marcado el restaurante sus alérgenos. Debe confirmarlo siempre con el personal. |
 
 El QR del restaurante abre directamente la app de alergias con el menú de ese día (o con su carta, si es de carta fija). Si el restaurante cambia algo, el cliente lo ve en directo.
 
