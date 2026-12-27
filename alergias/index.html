@@ -144,6 +144,9 @@ a{color:inherit}
 .rhead{background:var(--forest);color:var(--cream);padding:0 0 30px;border-radius:0 0 30px 30px;position:relative;overflow:hidden}
 .rhead::before{content:"";position:absolute;inset:0;background:radial-gradient(500px 300px at 100% 0, rgba(217,242,107,.14), transparent 60%);pointer-events:none}
 .rhead .in{padding:6px 22px 0;position:relative}
+.rpub{display:flex;gap:7px;align-items:flex-start;margin:8px 0 18px;font-size:14px;line-height:1.4;color:rgba(245,241,232,.8)}
+.rpub svg{flex:none;width:16px;height:16px;margin-top:2px}
+.rpub b{color:var(--cream);font-weight:650}
 .rdate{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mint);font-weight:700}
 .rname{font-family:var(--serif);font-weight:400;font-size:clamp(36px,10vw,50px);line-height:1;letter-spacing:-.035em;margin:8px 0 22px}
 .verdict{display:flex;align-items:flex-end;gap:14px}
@@ -615,6 +618,14 @@ const showMenu = quiet => P ? results(quiet) : guestMenu(quiet);
 /* Textos que cambian si el restaurante tiene carta fija en vez de menú del día */
 const isCartaM = m => m && m.kind==='carta';
 const rdateHtml = m => isCartaM(m) ? 'Carta' : `${esc(fmtDate(m.date))}${m.price?` · ${esc(m.price)}`:''}`;
+/* Cuándo publicó el restaurante lo que se ve. Solo dice «revisado» si ha revisado todos los platos */
+function pubHtml(m){
+  const d=new Date(m.updated||NaN), n=m.dishes.filter(x=>!x.rev).length; if(isNaN(d) || !m.dishes.length) return '';
+  const now=new Date(), otro=d.getFullYear()!==now.getFullYear();
+  const dia = d.toDateString()===now.toDateString() ? 'hoy' : 'el '+d.toLocaleDateString('es-ES',{day:'numeric',month:'long',...(otro?{year:'numeric'}:{})});
+  const hora = d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  return `<p class="rpub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>${n?'Publicado':'Publicado y revisado'} por el restaurante <b>${esc(dia)} a las ${esc(hora)}</b>${n?`. Le ${n===1?'queda 1 plato':`quedan ${n} platos`} por revisar.`:''}</span></p>`;
+}
 const emptyTxt = m => isCartaM(m) ? 'El restaurante todavía no ha añadido platos a su carta.' : 'El restaurante todavía no ha marcado los platos de hoy.';
 async function openMenu(){
   let data = scanned; RT=null; mine=null; own=false;
@@ -671,6 +682,7 @@ function guestMenu(quiet){
       <div class="in">
         <div class="rdate">${rdateHtml(m)}</div>
         <div class="rname">${esc(m.name)}</div>
+        ${pubHtml(m)}
         <p class="gsub">${tot?`${isCartaM(m)?'Carta':'Menú del día'} · ${tot} platos${free?` · ${free} sin alérgenos declarados`:''}${unr.length?` · ${unr.length} sin revisar`:''}`:emptyTxt(m)}</p>
         <div id="rchipBox"></div>
         <div class="upsell">
@@ -838,6 +850,7 @@ function results(quiet){
       <div class="in">
         <div class="rdate">${rdateHtml(m)}</div>
         <div class="rname">${esc(m.name)}</div>
+        ${pubHtml(m)}
         <div class="verdict">${!tot||yes===tot||yes===0?'':`<div class="num"><span id="count">${quiet?n.ok:0}</span><small>/${tot}</small></div>`}<p>${msg}</p></div>
         ${tot?`<div class="meter">${n.ok?`<i class="ok" style="flex:${n.ok}"></i>`:''}${n.warn?`<i class="warn" style="flex:${n.warn};animation-delay:.25s"></i>`:''}${n.bad?`<i class="bad" style="flex:${n.bad};animation-delay:.45s"></i>`:''}${n.rev?`<i class="rev" style="flex:${n.rev};animation-delay:.6s"></i>`:''}</div>
         <div class="mleg"><span><i style="background:var(--lime)"></i>${n.ok} sin tus alérgenos</span>${n.warn?`<span><i style="background:#f2b84b"></i>${n.warn} con trazas</span>`:''}<span><i style="background:rgba(255,255,255,.3)"></i>${n.bad} con tus alérgenos${u.traces?'':' o trazas'}</span>${n.rev?`<span><i style="background:repeating-linear-gradient(45deg,#f2b84b 0 2px,transparent 2px 4px)"></i>${n.rev} sin revisar</span>`:''}</div>`:''}
