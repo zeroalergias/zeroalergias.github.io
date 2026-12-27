@@ -476,8 +476,8 @@ function onboarding(dir='in'){
     root.innerHTML = `<div class="dark"><div class="floaters">${fl}</div><div class="bar">${brandHtml()}</div>
       <div class="welcome">
         ${rid||scanned?`<div class="invite"><b>✓</b><span>Has escaneado el menú de un restaurante</span></div>`:''}
-        <h1>Come fuera<br><em>tranquilo</em>.</h1>
-        <p>Dinos a qué eres alérgico una sola vez. Después, escanea el QR del restaurante y verás al momento qué platos son para ti.</p>
+        <h1>¿Comes fuera?<br><em>Te ayudamos</em>.</h1>
+        <p>Cuéntanos tus alergias una sola vez. Luego escanea el QR del restaurante y te señalamos los platos en los que ha marcado algo de lo tuyo.</p>
         <button class="btn lime block" onclick="step=1;onboarding()">Crear mi perfil · 30 segundos</button>
         <button class="btn ghost block" style="color:var(--mint);margin-top:8px" onclick="loginView()">Ya tengo cuenta</button>
         <button class="btn ghost block" id="tryBtn" style="color:rgba(245,241,232,.55);font-size:14.5px" onclick="tryClient(this)">Probar sin cuenta, con un perfil de ejemplo</button>
@@ -592,7 +592,7 @@ function bindTiles(on){
 }
 function choices(tr){
   return `<div id="choices">
-    <button class="choice ${!tr?'sel':''}" data-v="0"><b>Evito también las trazas</b><span>Solo me enseñas los platos 100% seguros. Es lo más prudente si tu alergia es grave.</span></button>
+    <button class="choice ${!tr?'sel':''}" data-v="0"><b>Evito también las trazas</b><span>Mejor no arriesgar: apártame también los platos que puedan llevar trazas. Es lo más prudente si tu alergia es grave.</span></button>
     <button class="choice ${tr?'sel':''}" data-v="1"><b>Tolero las trazas</b><span>Me valen los platos que solo “pueden contener trazas”. Te los marcaremos en naranja.</span></button>
   </div>`;
 }
@@ -675,7 +675,7 @@ function guestMenu(quiet){
         <div id="rchipBox"></div>
         <div class="upsell">
           <div class="up-ico">${CHECK}</div>
-          <div class="up-txt"><b>¿Tienes alergias?</b><span>Crea tu perfil en 30 segundos y te marcamos qué platos puedes comer.</span></div>
+          <div class="up-txt"><b>¿Tienes alergias?</b><span>Cuéntanoslas en 30 segundos y te señalamos los platos en los que el restaurante ha marcado algo de lo tuyo.</span></div>
         </div>
         <div class="up-btns"><button class="btn lime" onclick="step=1;onboarding()">Crear mi perfil</button><button class="btn ghost" style="color:var(--mint)" onclick="loginView()">Ya tengo cuenta</button><button class="btn ghost" style="color:rgba(245,241,232,.55)" onclick="tryClient(this)">Probar sin cuenta</button></div>
       </div>
@@ -691,7 +691,7 @@ function guestMenu(quiet){
     <div id="rbox"></div>
     <div class="disc"><span>ⓘ</span><span>ZeroAlergias es solo un nombre: <b>no garantiza que un plato no lleve alérgenos</b>. Esta información la declara el restaurante. Si tienes alguna alergia, coméntalo con el personal antes de pedir. Solo se indican los 14 alérgenos oficiales. <a href="${TERMS_URL}#clientes" target="_blank" rel="noopener">Aviso legal</a></span></div>
     <div style="height:110px"></div>
-    <div class="gfoot"><button class="btn forest" onclick="step=1;onboarding()">${CHECK}<span>¿Qué puedo comer yo?</span></button></div>`;
+    <div class="gfoot"><button class="btn forest" onclick="step=1;onboarding()">${CHECK}<span>Ver según mis alergias</span></button></div>`;
   if(quiet) root.querySelectorAll('.gc, .gfoot').forEach(e=>e.style.animation='none');
   renderRating(quiet);
 }
@@ -832,20 +832,20 @@ function results(quiet){
   const yes=n.ok+n.warn, tot=rows.length;
   const revTxt = n.rev ? ` ${n.rev===1?'Hay 1 plato':`Hay ${n.rev} platos`} sin revisar: pregunta.` : '';
   const carta=isCartaM(m);
-  const msg = !tot ? emptyTxt(m) : yes===tot ? '¡Puedes comer de todo! Buen provecho.' : yes===0 ? (n.rev===tot ? `El restaurante aún no ha revisado los alérgenos ${carta?'de su carta':'de hoy'}. Pregunta al personal antes de pedir.` : `${carta?'En la carta no':'Hoy no'} hay ningún plato revisado que sea seguro para ti. Pregunta en cocina si pueden adaptarte alguno.`+revTxt) : `platos de ${tot} son aptos para ti${n.warn?`, ${n.warn} con posibles trazas`:''}.${revTxt}`;
+  const msg = !tot ? emptyTxt(m) : yes===tot ? (n.warn ? `El restaurante no ha marcado que ningún plato lleve lo tuyo, pero ${n.warn===1?'1 puede':n.warn+' pueden'} tener trazas.` : 'El restaurante no ha marcado nada de lo tuyo en ningún plato.')+' Aun así, coméntaselo al personal antes de pedir. ¡Y que aproveche!' : yes===0 ? (n.rev===tot ? `El restaurante aún no ha revisado los alérgenos ${carta?'de su carta':'de hoy'}. Pregunta al personal antes de pedir.` : `${carta?'En la carta no':'Hoy no'} hay ningún plato revisado sin algo de lo tuyo. Pregunta en cocina: quizá puedan adaptarte alguno.`+revTxt) : `${n.ok===1?'plato':'platos'} de ${tot} sin nada de lo tuyo, según el restaurante${n.warn?`, y ${n.warn} con posibles trazas`:''}. Coméntaselo al personal antes de pedir.${revTxt}`;
   root.innerHTML = `
     <header class="rhead"><div class="bar" style="color:var(--cream)">${brandHtml()}<div class="sp"></div>${rid?'<span class="live" title="Se actualiza solo si el restaurante cambia algo"><i></i><b>En directo</b></span>':''}<button class="av" onclick="profile()" aria-label="Mi perfil">${esc(initials(u.name))}</button></div>
       <div class="in">
         <div class="rdate">${rdateHtml(m)}</div>
         <div class="rname">${esc(m.name)}</div>
-        <div class="verdict">${!tot||yes===tot||yes===0?'':`<div class="num"><span id="count">${quiet?yes:0}</span><small>/${tot}</small></div>`}<p>${msg}</p></div>
+        <div class="verdict">${!tot||yes===tot||yes===0?'':`<div class="num"><span id="count">${quiet?n.ok:0}</span><small>/${tot}</small></div>`}<p>${msg}</p></div>
         ${tot?`<div class="meter">${n.ok?`<i class="ok" style="flex:${n.ok}"></i>`:''}${n.warn?`<i class="warn" style="flex:${n.warn};animation-delay:.25s"></i>`:''}${n.bad?`<i class="bad" style="flex:${n.bad};animation-delay:.45s"></i>`:''}${n.rev?`<i class="rev" style="flex:${n.rev};animation-delay:.6s"></i>`:''}</div>
-        <div class="mleg"><span><i style="background:var(--lime)"></i>${n.ok} para ti</span>${n.warn?`<span><i style="background:#f2b84b"></i>${n.warn} con trazas</span>`:''}<span><i style="background:rgba(255,255,255,.3)"></i>${n.bad} no aptos</span>${n.rev?`<span><i style="background:repeating-linear-gradient(45deg,#f2b84b 0 2px,transparent 2px 4px)"></i>${n.rev} sin revisar</span>`:''}</div>`:''}
+        <div class="mleg"><span><i style="background:var(--lime)"></i>${n.ok} sin tus alérgenos</span>${n.warn?`<span><i style="background:#f2b84b"></i>${n.warn} con trazas</span>`:''}<span><i style="background:rgba(255,255,255,.3)"></i>${n.bad} con tus alérgenos${u.traces?'':' o trazas'}</span>${n.rev?`<span><i style="background:repeating-linear-gradient(45deg,#f2b84b 0 2px,transparent 2px 4px)"></i>${n.rev} sin revisar</span>`:''}</div>`:''}
         <div class="forwho">Según tu perfil: ${u.allergens.map(k=>`<span class="pill">${icon(k)}${esc(ALG_BY[k].n)}</span>`).join('')} <button onclick="profile()">cambiar</button></div>
         <div id="rchipBox"></div>
       </div>
     </header>
-    ${tot?`<div class="seg" id="seg"><span class="knob" id="knob"></span><button data-f="mine" class="${filter==='mine'?'on':''}">Para mí · ${yes}</button><button data-f="all" class="${filter==='all'?'on':''}">${carta?'Toda la carta':'Todo el menú'} · ${tot}</button></div>`:''}
+    ${tot?`<div class="seg" id="seg"><span class="knob" id="knob"></span><button data-f="mine" class="${filter==='mine'?'on':''}">Según mi perfil · ${yes}</button><button data-f="all" class="${filter==='all'?'on':''}">${carta?'Toda la carta':'Todo el menú'} · ${tot}</button></div>`:''}
     <div id="list"></div>
     <div id="rbox"></div>
     <div class="disc"><span>ⓘ</span><span>ZeroAlergias es solo un nombre: <b>no garantiza que un plato no lleve alérgenos</b>. Esta información la declara el restaurante. Antes de pedir, coméntalo con el personal: puedes enseñarles tu tarjeta de alergias. Solo se tienen en cuenta los 14 alérgenos oficiales. <a href="${TERMS_URL}#clientes" target="_blank" rel="noopener">Aviso legal</a></span></div>
@@ -857,7 +857,7 @@ function results(quiet){
   renderList(rows, quiet);
   renderRating(quiet);
   const c=document.getElementById('count');
-  if(c && !quiet){ const t0=performance.now(), dur=reduceMotion()?0:900; const tick=now=>{ const p=Math.min(1,(now-t0)/(dur||1)); c.textContent=Math.round(yes*(1-Math.pow(1-p,3))); if(p<1) requestAnimationFrame(tick) }; requestAnimationFrame(tick) }
+  if(c && !quiet){ const t0=performance.now(), dur=reduceMotion()?0:900; const tick=now=>{ const p=Math.min(1,(now-t0)/(dur||1)); c.textContent=Math.round(n.ok*(1-Math.pow(1-p,3))); if(p<1) requestAnimationFrame(tick) }; requestAnimationFrame(tick) }
   if(!quiet && navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(yes?[10,40,10]:[30]);
 }
 function knob(){ const b=document.querySelector('#seg button.on'), k=document.getElementById('knob'); if(b&&k){ k.style.left=b.offsetLeft+'px'; k.style.width=b.offsetWidth+'px' } }
@@ -871,22 +871,22 @@ function renderList(rows, quiet){
   const revSec = unr.length ? `<section class="course rev"><h4>Sin revisar<span>${unr.length} ${unr.length===1?'plato':'platos'}</span></h4>
     <p class="rhint">El restaurante todavía no ha confirmado los alérgenos de ${unr.length===1?'este plato':'estos platos'}. No sabemos si ${unr.length===1?'es apto':'son aptos'} para ti: pregunta antes de pedir.</p>
     ${unr.map(x=>card(x,i++)).join('')}</section>` : '';
-  /* En "Para mí", avisar de los platos que se esconden por no ser aptos, para que no parezca que faltan */
+  /* En "Según mi perfil", avisar de los platos que se esconden por no ser aptos, para que no parezca que faltan */
   const joinY = n => n.length<2 ? n.join('') : n.slice(0,-1).join(', ')+' y '+n.at(-1);
   const hid = filter==='mine' ? rows.filter(x=>x.r.s==='bad') : [];
   const hidNote = hid.length ? `<div class="hidden-note"><span class="x">${CROSS}</span><span><b>${hid.length} ${hid.length===1?'plato no es apto':'platos no son aptos'} para ti:</b> ${esc(joinY(hid.map(x=>x.d.name)))}.</span><button onclick="document.querySelector('[data-f=all]').click()">Ver</button></div>` : '';
   const carta=isCartaM(scanned);
-  if(!vis.length){ list.innerHTML=`<div class="empty">${rows.length>unr.length?`Ningún plato revisado ${carta?'de la carta':'de hoy'} es seguro para ti.`:'Todavía no hay platos revisados.'}${filter==='mine'&&rows.length>unr.length?`<br><button class="btn line" style="margin-top:14px" onclick="document.querySelector('[data-f=all]').click()">${carta?'Ver toda la carta':'Ver todo el menú'}</button>`:''}</div>${revSec}`; return }
+  if(!vis.length){ list.innerHTML=`<div class="empty">${rows.length>unr.length?`Ningún plato revisado ${carta?'de la carta':'de hoy'} está sin tus alérgenos.`:'Todavía no hay platos revisados.'}${filter==='mine'&&rows.length>unr.length?`<br><button class="btn line" style="margin-top:14px" onclick="document.querySelector('[data-f=all]').click()">${carta?'Ver toda la carta':'Ver todo el menú'}</button>`:''}</div>${revSec}`; return }
   list.innerHTML = sectionsFor(scanned && scanned.kind, scanned && scanned.sections, rows.map(x=>x.d)).map(([c,l])=>{
     const rs=vis.filter(x=>x.d.course===c).sort((a,b)=>order[a.r.s]-order[b.r.s]); if(!rs.length) return '';
-    return `<section class="course"><h4>${esc(l)}<span>${rs.filter(x=>x.r.s!=='bad').length} para ti</span></h4>${rs.map(x=>card(x,i++)).join('')}</section>`;
+    return `<section class="course"><h4>${esc(l)}<span>${rs.filter(x=>x.r.s!=='bad').length} de ${rows.filter(x=>x.d.course===c&&x.r.s!=='rev').length}</span></h4>${rs.map(x=>card(x,i++)).join('')}</section>`;
   }).join('') + hidNote + revSec;
   if(quiet) list.querySelectorAll('.dc').forEach(e=>e.style.animation='none');
   list.onclick=e=>{ const t=e.target.closest('.dc .top'); if(t){ const dc=t.parentElement; dc.classList.toggle('open'); t.setAttribute('aria-expanded',dc.classList.contains('open')) } };
 }
 function card({d,r}, i){
   const u=P;
-  const [mk, line] = r.s==='rev' ? ['?','Sin revisar · pregunta antes de pedirlo'] : r.s==='ok' ? [CHECK,'Puedes pedirlo'] : r.s==='warn' ? [BANG,`Puede tener trazas de ${listNames(r.tr)}`] : [CROSS, r.hits.length?`Lleva ${listNames(r.hits)}`:`Puede tener trazas de ${listNames(r.tr)}`];
+  const [mk, line] = r.s==='rev' ? ['?','Sin revisar · pregunta antes de pedirlo'] : r.s==='ok' ? [CHECK,'Nada de lo tuyo, según el restaurante'] : r.s==='warn' ? [BANG,`Puede tener trazas de ${listNames(r.tr)}`] : [CROSS, r.hits.length?`Lleva ${listNames(r.hits)}`:`Puede tener trazas de ${listNames(r.tr)}`];
   const all=[...d.c.map(k=>({k,t:0})), ...d.t.filter(k=>!d.c.includes(k)).map(k=>({k,t:1}))];
   const mine = all.filter(x=>u.allergens.includes(x.k)), others = all.filter(x=>!u.allergens.includes(x.k));
   const ag = ({k,t},hl) => `<span class="ag ${hl?(t?'t':'c'):''}">${icon(k)}${esc(ALG_BY[k].n)}${t?' · trazas':''}</span>`;
@@ -896,7 +896,7 @@ function card({d,r}, i){
       ${r.s==='rev'?`<div class="small muted" style="margin-bottom:${all.length?'8px':'0'}">El restaurante no ha confirmado sus alérgenos.${all.length?' Esto es lo que ha marcado de momento:':' No ha marcado ninguno, pero eso no significa que no lleve.'}</div>`:''}
       ${!all.length?(r.s==='rev'?'':'<span class="small muted">El restaurante no declara ningún alérgeno en este plato.</span>'):`
       ${mine.length?`<div class="small muted" style="margin-bottom:6px">De los tuyos</div><div class="agl">${mine.map(x=>ag(x,1)).join('')}</div>`:''}
-      ${others.length?`<div class="small muted" style="margin:${mine.length?'12px':'0'} 0 6px">${mine.length?'Además':'Lleva'} (no te afectan)</div><div class="agl">${others.map(x=>ag(x,0)).join('')}</div>`:''}`}
+      ${others.length?`<div class="small muted" style="margin:${mine.length?'12px':'0'} 0 6px">${mine.length?'Además':'Lleva'} (no están en tu perfil)</div><div class="agl">${others.map(x=>ag(x,0)).join('')}</div>`:''}`}
     </div></div></div>
   </article>`;
 }
@@ -918,7 +918,7 @@ function home(fresh){
         <div class="cta">${P.traces?'Tolero trazas':'Sin trazas, por favor'} · Toca para enseñarla al camarero →</div>
       </button>
       <div class="howto"><div class="phone"><div class="q"></div></div><div><b>Escanea el QR del menú</b><p>Abre la cámara del móvil y apunta al código que hay junto a la carta o al menú del día.</p></div></div>
-      ${rec.length?`<div class="sec">Tus restaurantes</div><div class="recent">${rec.map(r=>`<a href="#r=${esc(r.rid)}"><span class="ini">${esc(initials(r.name))}</span><span class="t"><b>${esc(r.name)}</b><span data-rt="${esc(r.rid)}">Ver qué puedo comer</span></span>${CHEV.replace('m6 9 6 6 6-6','m9 6 6 6-6 6')}</a>`).join('')}</div>`:''}
+      ${rec.length?`<div class="sec">Tus restaurantes</div><div class="recent">${rec.map(r=>`<a href="#r=${esc(r.rid)}"><span class="ini">${esc(initials(r.name))}</span><span class="t"><b>${esc(r.name)}</b><span data-rt="${esc(r.rid)}">Ver sus alérgenos</span></span>${CHEV.replace('m6 9 6 6 6-6','m9 6 6 6-6 6')}</a>`).join('')}</div>`:''}
     </div></div>`;
   stagger(document.getElementById('hm'));
   if(rec.length) DB.ratings(rec.map(r=>r.rid)).then(all=>{ if(all) document.querySelectorAll('[data-rt]').forEach(e=>{ const r=all[e.dataset.rt]; if(r) e.textContent = `${r.avg!=null?`${fmtScore(r.avg)}/10 en alergias · `:''}${nDishes(r.dishes)}` }) }).catch(()=>{});
