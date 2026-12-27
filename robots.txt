@@ -2,4 +2,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://menuseguro.github.io/sitemap.xml
+Sitemap: https://zeroalergias.github.io/sitemap.xml

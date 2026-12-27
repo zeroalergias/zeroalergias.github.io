@@ -16,5 +16,5 @@ const MS_CONFIG = {
   RESPONSABLE: '',   // tu nombre y apellidos, o el de tu empresa
   NIF: '',           // tu NIF/DNI o el CIF de la empresa (lo exige la ley para el aviso legal)
   DOMICILIO: '',     // dirección postal (la fiscal, la del alta de autónomo o la de la empresa)
-  CONTACTO: 'menuseguro2026@gmail.com',      // un correo de contacto para dudas y para pedir borrar datos
+  CONTACTO: 'zeroalergias@gmail.com',      // un correo de contacto para dudas y para pedir borrar datos
 };

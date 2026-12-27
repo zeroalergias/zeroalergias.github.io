@@ -6,21 +6,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="ZeroAlergias ayuda a bares y restaurantes a informar de los alérgenos con un código QR: cada cliente con alergias ve qué platos puede pedir. Vamos a tu local y te lo enseñamos.">
 <meta name="theme-color" content="#d9f26b">
-<link rel="canonical" href="https://menuseguro.github.io/">
+<link rel="canonical" href="https://zeroalergias.github.io/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_ES">
 <meta property="og:site_name" content="ZeroAlergias">
-<meta property="og:url" content="https://menuseguro.github.io/">
+<meta property="og:url" content="https://zeroalergias.github.io/">
 <meta property="og:title" content="ZeroAlergias para restaurantes">
 <meta property="og:description" content="Ayudamos a tu bar o restaurante a informar de los alérgenos sin complicarte el servicio. Vamos a verte y te lo enseñamos.">
-<meta property="og:image" content="https://menuseguro.github.io/portada/visita.jpg">
+<meta property="og:image" content="https://zeroalergias.github.io/portada/visita.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="portada/icono.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Fraunces:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"ZeroAlergias","alternateName":["Zero Alergias","zeroalergias"],"url":"https://menuseguro.github.io/","inLanguage":"es"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"ZeroAlergias","alternateName":["Zero Alergias","zeroalergias"],"url":"https://zeroalergias.github.io/","inLanguage":"es"}</script>
 <style>
 :root{color-scheme:light;--lima:#d9f26b;--bosque:#12352b;--bosque2:#1b4a3c;--menta:#bfe8cf;--tomate:#c4472b;--tinta:#10231d}
 *{box-sizing:border-box;min-width:0}
@@ -131,8 +131,8 @@ footer{background:var(--bosque);color:#fff;padding:34px max(5vw,18px)}footer .in
 
 <section class="band fin" id="contacto"><div class="in">
  <div><h2>¿Cuándo nos pasamos?</h2><p>Escríbenos con el nombre de tu local, un teléfono y el mejor momento para ir.</p></div>
- <div><a class="correo" href="mailto:menuseguro2026@gmail.com?subject=Quiero%20una%20visita%20de%20ZeroAlergias&body=Nombre%20del%20local%3A%0ADirecci%C3%B3n%3A%0APersona%20de%20contacto%3A%0ATel%C3%A9fono%3A%0AMejor%20momento%20para%20ir%3A%0A">menuseguro2026<wbr>@gmail.com</a>
- <div class="acts"><a class="btn" href="mailto:menuseguro2026@gmail.com?subject=Quiero%20una%20visita%20de%20ZeroAlergias&body=Nombre%20del%20local%3A%0ADirecci%C3%B3n%3A%0APersona%20de%20contacto%3A%0ATel%C3%A9fono%3A%0AMejor%20momento%20para%20ir%3A%0A">Escribir un correo</a><button class="btn b" id="copiar" type="button">Copiar la dirección</button></div></div>
+ <div><a class="correo" href="mailto:zeroalergias@gmail.com?subject=Quiero%20una%20visita%20de%20ZeroAlergias&body=Nombre%20del%20local%3A%0ADirecci%C3%B3n%3A%0APersona%20de%20contacto%3A%0ATel%C3%A9fono%3A%0AMejor%20momento%20para%20ir%3A%0A">zeroalergias<wbr>@gmail.com</a>
+ <div class="acts"><a class="btn" href="mailto:zeroalergias@gmail.com?subject=Quiero%20una%20visita%20de%20ZeroAlergias&body=Nombre%20del%20local%3A%0ADirecci%C3%B3n%3A%0APersona%20de%20contacto%3A%0ATel%C3%A9fono%3A%0AMejor%20momento%20para%20ir%3A%0A">Escribir un correo</a><button class="btn b" id="copiar" type="button">Copiar la dirección</button></div></div>
 </div></section>
 </main>
 <footer><div class="in"><a class="marca" href="#inicio"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/><path d="M11.5 16.4l3.1 3.1 6-6.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Zero<i>Alergias</i></span></a><a href="condiciones/">Aviso legal y privacidad</a></div></footer>
@@ -143,7 +143,7 @@ footer{background:var(--bosque);color:#fff;padding:34px max(5vw,18px)}footer .in
  const T=$('tira'), mueve=d=>T.scrollBy({left:d*(T.firstElementChild.offsetWidth+16),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
  $('ant').onclick=()=>mueve(-1); $('sig').onclick=()=>mueve(1);
  T.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key]; if(d){e.preventDefault();mueve(d)}};
- $('copiar').onclick=async e=>{const b=e.currentTarget; try{await navigator.clipboard.writeText('menuseguro2026@gmail.com'); b.textContent='Dirección copiada'}catch{b.textContent='Cópiala de arriba'} setTimeout(()=>b.textContent='Copiar la dirección',2500)};
+ $('copiar').onclick=async e=>{const b=e.currentTarget; try{await navigator.clipboard.writeText('zeroalergias@gmail.com'); b.textContent='Dirección copiada'}catch{b.textContent='Cópiala de arriba'} setTimeout(()=>b.textContent='Copiar la dirección',2500)};
 }
 </script>
 </body>
