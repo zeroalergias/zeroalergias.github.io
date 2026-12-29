@@ -638,11 +638,9 @@ function bindChoices(on){
 async function fetchMenu(){
   const m = await DB.publicMenu(rid);
   if(!m) return null;
-  // Menú del día: el de otro día no se enseña (a las 12 empieza vacío hasta que el restaurante añada los platos de hoy).
-  // Carta fija: siempre es la misma, no caduca.
+  // Ni el menú del día ni la carta caducan: se enseña lo último publicado, y pubHtml dice de qué día es.
   const carta = m.restaurant.kind==='carta';
-  const old = !carta && m.restaurant.menu_date < todayISO();
-  return {name:m.restaurant.name, kind:carta?'carta':'dia', sections:carta?(m.restaurant.sections||null):null, date:old?todayISO():m.restaurant.menu_date, price:carta?'':m.restaurant.price, tables:m.restaurant.tables||0, updated:m.restaurant.menu_updated_at, dishes:old?[]:m.dishes};
+  return {name:m.restaurant.name, kind:carta?'carta':'dia', sections:carta?(m.restaurant.sections||null):null, date:m.restaurant.menu_date, price:carta?'':m.restaurant.price, tables:m.restaurant.tables||0, updated:m.restaurant.menu_updated_at, dishes:m.dishes};
 }
 const showMenu = quiet => P ? results(quiet) : guestMenu(quiet);
 /* Textos que cambian si el restaurante tiene carta fija en vez de menú del día */
@@ -654,7 +652,7 @@ function pubHtml(m){
   const now=new Date(), otro=d.getFullYear()!==now.getFullYear();
   const dia = d.toDateString()===now.toDateString() ? 'hoy' : 'el '+d.toLocaleDateString('es-ES',{day:'numeric',month:'long',...(otro?{year:'numeric'}:{})});
   const hora = d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
-  return `<p class="rpub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>${n?'Publicado':'Publicado y revisado'} por el restaurante <b>${esc(dia)} a las ${esc(hora)}</b>${n?`. Le ${n===1?'queda 1 plato':`quedan ${n} platos`} por revisar.`:''}</span></p>`;
+  return `<p class="rpub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>${n?'Publicado':'Publicado y revisado'} por el restaurante <b>${esc(dia)} a las ${esc(hora)}</b>${n?`. Le ${n===1?'queda 1 plato':`quedan ${n} platos`} por revisar.`:''}${!isCartaM(m) && m.date<todayISO()?`${n?"":"."} <b>No es de hoy:</b> pregunta si ha cambiado.`:''}</span></p>`;
 }
 const emptyTxt = m => isCartaM(m) ? 'El restaurante todavía no ha añadido platos a su carta.' : 'El restaurante todavía no ha marcado los platos de hoy.';
 async function openMenu(){
@@ -678,7 +676,7 @@ async function openMenu(){
 }
 function backToMenu(){ wantRate=false; if(scanned) showMenu(); else boot() }
 
-/* ---------- que una pestaña abierta nunca enseñe el menú de otro día ----------
+/* ---------- que una pestaña abierta enseñe siempre el último menú ----------
    Al volver a la pestaña, al cambiar de día y cada pocos minutos se vuelve a pedir el menú;
    si ha cambiado algo, se repinta sin molestar. */
 let lastCheck=Date.now(), lastDay=todayISO(), refreshing=false;
@@ -686,11 +684,12 @@ async function refreshMenu(){
   if(!rid || !scanned || refreshing) return;
   refreshing=true; lastCheck=Date.now();
   const newDay = lastDay!==todayISO(); lastDay=todayISO();
+  if(newDay && document.getElementById('list')) showMenu(true);   // para que ponga que el menú ya no es de hoy
   try{
     const d=await fetchMenu(); if(!d) return;
     if(JSON.stringify(d)===JSON.stringify(scanned)) return;
     scanned=d;
-    if(document.getElementById('list')){ showMenu(true); if(newDay) toast('Este es el menú de hoy') }
+    if(document.getElementById('list'))showMenu(true)
   }catch{} finally{ refreshing=false }
 }
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') refreshMenu() });
@@ -921,7 +920,7 @@ function avisoForm(){
     <div class="light"><div class="atiles" id="ntiles">${ALG.map(a=>tileA(a,[...sel]).replace('<button','<button type="button"')).join('')}</div></div>
     <p class="fine">Si tu alergia no está aquí, díselo directamente al personal.</p>
     ${ds.length?`<p class="q">He pedido <span>Si aún no has pedido, déjalo en blanco</span></p>
-    <div id="nped">${secs.map(([l,x])=>`<details class="nped" ${ds.length<=12?'open':''}><summary>${esc(l)}<span></span></summary>${x.map(d=>`<label><input type="checkbox" value="${esc(d.id)}"><span>${esc(d.name)}<em style="font-style:normal"></em></span></label>`).join('')}</details>`).join('')}</div>`:''}
+    <div id="nped">${secs.map(([l,x])=>`<details class="nped" ${ds.length<=12?'open':''}><summary>${esc(l)}<span></span></summary>${x.map(d=>`<label><input type="checkbox" value="${esc(d.id)}"><span>${esc(d.name)}<em style="font-style:normal"></em></span></label>`).join('')}</details>`).join('')}</div>`:`<p class="q">He pedido</p><div class="tnote" id="nsin" style="margin-top:8px"><b>Ahora no puedes marcar tus platos.</b> ${emptyTxt(m)} Puedes avisar de tu alergia igualmente: di al personal qué has pedido.</div>`}
     <label class="nchk" style="margin-top:20px"><input type="checkbox" id="ntr" ${P&&P.traces?'checked':''}><span><b>Tolero trazas.</b> Si no lo marcas, cocina verá que tampoco puedes tomar trazas.</span></label>
     <label class="nchk" id="ncl"><input type="checkbox" id="nok"><span>Doy mi permiso para enviar a este restaurante mi mesa, lo que he pedido y mis alergias, que son un dato de salud. No se envía mi nombre, y a las 24 horas dejan de verse. <a href="${TERMS_URL}#privacidad" target="_blank" rel="noopener">Privacidad</a></span></label>
     <p class="ferr" role="alert" hidden></p>

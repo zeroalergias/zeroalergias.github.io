@@ -273,11 +273,6 @@ h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;let
 .revnote b{color:#5a3d05}
 .ed-rev{display:contents}
 .revok{font-size:13px;color:var(--olive);font-weight:600;display:inline-flex;align-items:center;gap:5px;margin-right:auto}
-/* ---------- día nuevo ---------- */
-.newday{max-width:620px;margin:6vh auto 0}
-.nd-list{list-style:none;padding:0;margin:22px 0 26px;display:grid;gap:10px}
-.nd-list li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink-2);font-size:15px;line-height:1.45}
-.nd-list b{color:var(--ink)}
 /* ---------- añadir plato ---------- */
 .sh-card{position:relative;text-align:left;display:grid;gap:14px}
 .sh-title{font-family:var(--serif);font-size:28px;line-height:1.1;padding-right:30px}
@@ -422,7 +417,7 @@ h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;let
   </div>
   <nav class="tabs" id="tabs" hidden>
     <button data-v="menu" onclick="go('menu')">Menú de hoy</button>
-    <button data-v="qr" onclick="go('qr')">Cartel QR<span class="dotn" id="qrDot" hidden></span></button>
+    <button data-v="qr" onclick="go('qr')">Cartel QR</button>
     <button data-v="avisos" onclick="go('avisos')" hidden>Avisos<span id="avN"></span></button>
     <button data-v="ajustes" onclick="go('ajustes')">Ajustes</button>
     <span class="ind" id="ind"></span>
@@ -462,11 +457,9 @@ const courses = () => sectionsFor(R && R.kind, R && R.sections, dishes.filter(d=
 const mySections = () => cartaSections(R.sections).map(x=>({...x}));
 const isMySection = id => isCarta() && cartaSections(R.sections).some(x=>x.id===id);
 const KIND_TXT = {
-  dia:  {t:'Menú del día', s:'Los platos cambian cada día. Cada mañana empiezas el menú y el QR enseña siempre el de hoy.'},
+  dia:  {t:'Menú del día', s:'Los platos cambian a menudo. El menú se queda publicado hasta que lo cambies o empieces uno nuevo.'},
   carta:{t:'Carta fija',   s:'Tus platos son siempre los mismos. Los marcas una vez y se quedan publicados hasta que cambies algo.'},
 };
-/* Con carta fija no hay "día nuevo": la carta siempre está al día */
-const isToday = () => R && (isCarta() || R.menu_date === todayISO());
 const clientUrl = () => CLIENT_APP_URL + '#r=' + R.id;
 
 /* Secciones de la carta de ejemplo: el restaurante las cambia como quiera */
@@ -513,49 +506,25 @@ async function persist(p){
 }
 const timers={};
 const debounce = (key, fn, ms=450) => { clearTimeout(timers[key]); timers[key]=setTimeout(fn, ms) };
-/* Cualquier cambio en los platos publica el menú para hoy.
-   Si ya es otro día, no: primero hay que empezar el menú de hoy. */
+/* Cualquier cambio en los platos publica el menú con la fecha de hoy */
 function touch(){
-  if(!isToday()) return checkDay(true);
-  R.menu_updated_at=new Date().toISOString();
+  R.menu_date=todayISO(); R.menu_updated_at=new Date().toISOString();
   debounce('touch', ()=>persist(DB.updateRestaurant(R.id,{menu_date:R.menu_date, menu_updated_at:R.menu_updated_at})), 600);
   refreshStatus();
 }
 
-/* ---------- día nuevo ---------- */
-/* Al cambiar de día (también a las 12 con la app abierta) sale la pantalla «Empieza el menú de hoy» */
-let shownDay = todayISO();
-function checkDay(force){
-  const t=todayISO(); if(t===shownDay && !force) return;
-  shownDay=t;
-  if(isCarta()) return;   // la carta fija no cambia de un día a otro
-  if(R && view && !OUT_VIEWS.includes(view)){ closeSheet(); closeBigQR(); go('menu') }
+/* ---------- menú nuevo ----------
+   El menú no se vacía solo: se queda publicado hasta que el restaurante lo cambia o empieza otro. */
+function newMenu(){
+  const n=todays().length;
+  if(confirm(`Se ${n===1?'quitará el plato que hay ahora':`quitarán los ${n} platos que hay ahora`} y tus clientes verán el menú vacío hasta que añadas otros. Los platos siguen guardados, pero al repetirlos tendrás que marcar otra vez sus alérgenos. ¿Empezar un menú nuevo?`)) startDay();
 }
-setInterval(checkDay, 30000);
-document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checkDay() });
-
 async function startDay(){
-  const b=document.getElementById('startGo'); if(b){ b.disabled=true; b.innerHTML='<span class="spinner sm"></span>' }
-  try{ await DB.startDay(R.id) }
-  catch(e){ if(b){ b.disabled=false; b.textContent='Empezar el menú de hoy →' } return toast('No se ha podido empezar: '+e.message) }
+  try{ await DB.startDay(R.id) }catch(e){ return toast('No se ha podido empezar: '+e.message) }
   dishes.forEach(d=>d.on=false); openId=null;
-  R.menu_date=todayISO(); R.menu_updated_at=new Date().toISOString(); shownDay=R.menu_date;
+  R.menu_date=todayISO(); R.menu_updated_at=new Date().toISOString();
   flashSaved(); go('menu');
-  toast('Menú de hoy empezado. Añade los platos que sirves hoy.');
-}
-function viewNewDay(){
-  const n=dishes.length;
-  app.innerHTML = `
-    <section class="newday">
-      <div class="kicker">${esc(fmtDate(todayISO(),{weekday:'long'}))} · ${esc(fmtDate(todayISO(),{day:'numeric',month:'long'}))}</div>
-      <h1>Empieza el <em>menú de hoy</em></h1>
-      <p class="lead">Es un día nuevo. El menú del ${esc(fmtDate(R.menu_date,{weekday:'long',day:'numeric'}).toLowerCase())} ya no se enseña a tus clientes: empiezas con el menú vacío y añades los platos de hoy.</p>
-      <ul class="nd-list">
-        <li><b>Plato nuevo:</b> le pones nombre y marcas sus alérgenos.</li>
-        ${n?`<li><b>Repetir un plato:</b> eliges uno de los ${n} que ya tienes guardados. Sus alérgenos se borran y tienes que marcarlos y revisarlos otra vez.</li>`:''}
-      </ul>
-      <button class="btn red" id="startGo" style="padding:14px 22px" onclick="startDay()">Empezar el menú de hoy →</button>
-    </section>`;
+  toast('Menú nuevo empezado. Añade los platos que sirves.');
 }
 
 const hhmm = iso => { try{ return new Date(iso).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}) }catch{ return '' } };
@@ -565,13 +534,13 @@ function statusHtml(){
     const d=R.menu_updated_at ? new Date(R.menu_updated_at) : null, hoy=d && d.toDateString()===new Date().toDateString();
     return `<span class="status ok"><i></i>Publicada · última modificación ${d?(hoy?'hoy':'el '+esc(d.toLocaleDateString('es-ES',{day:'numeric',month:'long'})))+' a las '+esc(hhmm(R.menu_updated_at)):''}</span>`;
   }
-  if(!isToday()) return `<span class="status pend"><i></i>Aún no has empezado el menú de hoy</span>`;
   if(!todays().length) return `<span class="status none"><i></i>Todavía no hay platos hoy</span>`;
+  // El menú no caduca: si es de otro día, se le recuerda al restaurante
+  if(R.menu_date<todayISO()) return `<span class="status pend"><i></i>Tus clientes siguen viendo el menú del ${esc(fmtDate(R.menu_date,{weekday:'long',day:'numeric',month:'long'}).toLowerCase())}</span>`;
   return `<span class="status ok"><i></i>Publicado · tus clientes lo ven desde las ${esc(hhmm(R.menu_updated_at))}</span>`;
 }
 function refreshStatus(){
   const el=document.getElementById('status'); if(el) el.innerHTML=statusHtml();
-  document.getElementById('qrDot').hidden = isToday();
   renderDock(); renderStats();
 }
 
@@ -770,7 +739,6 @@ function viewCondiciones(){
 
 /* ---------- menú de hoy ---------- */
 function viewMenu(){
-  if(!isToday()) return viewNewDay();
   app.innerHTML = `
     <section class="head">
       <div>
@@ -783,14 +751,14 @@ function viewMenu(){
     <div class="stats" id="stats"></div>
     <div id="rate"></div>
     <div id="revnote"></div>
-    <p class="muted small" style="margin:10px 2px 0">${isCarta()?'Organiza tu carta en las secciones que quieras (Carnes, Pescados, Pizzas…) y añade sus platos con <b>+</b>. Se quedan publicados hasta que los cambies o los quites.':'Añade los platos que sirves hoy con <b>+</b>.'} Toca un plato para marcar sus alérgenos: elige <b style="color:var(--tomato)">contiene</b> o <b style="color:var(--ochre)">trazas</b> y toca cada alérgeno. Todo se guarda y se publica solo.</p>
+    <p class="muted small" style="margin:10px 2px 0">${isCarta()?'Organiza tu carta en las secciones que quieras (Carnes, Pescados, Pizzas…) y añade sus platos con <b>+</b>. Se quedan publicados hasta que los cambies o los quites.':'Añade los platos que sirves con <b>+</b>. El menú se queda publicado hasta que lo cambies.'} Toca un plato para marcar sus alérgenos: elige <b style="color:var(--tomato)">contiene</b> o <b style="color:var(--ochre)">trazas</b> y toca cada alérgeno. Todo se guarda y se publica solo.</p>
     ${courses().map(([c,label,one])=>`
       <section class="course">
         <div class="course-hd"><h2>${esc(label)}</h2><span class="n" id="n-${c}"></span>${isMySection(c)?`<button class="sec-ed" onclick="sectionSheet('${c}')">✎ Editar sección</button>`:''}</div>
         <div class="list" id="list-${c}">${dishes.filter(d=>d.course===c && d.on).map(dishHtml).join('')}</div>
         <button class="add" onclick="addSheet('${c}')"><span class="plus">+</span><span>${isCarta()?`Añadir un plato a ${esc(label)}`:`Añadir un ${one}`}</span></button>
       </section>`).join('')}
-    ${isCarta()?`<button class="btn add-sec" onclick="sectionSheet()">+ Nueva sección</button>`:''}`;
+    ${isCarta()?`<button class="btn add-sec" onclick="sectionSheet()">+ Nueva sección</button>`:todays().length?`<button class="btn add-sec" onclick="newMenu()">Vaciar y empezar un menú nuevo</button>`:''}`;
   renderRate();
 }
 /* La nota que ven los clientes. Si la base de datos aún no tiene valoraciones, no sale nada. */
@@ -1066,7 +1034,7 @@ function delDish(id){
 /* ---------- barra inferior ---------- */
 function renderDock(){
   const dock=document.getElementById('dock');
-  if(view!=='menu' || !R || !isToday()){ dock.innerHTML=''; dock.dataset.h=''; return }
+  if(view!=='menu' || !R){ dock.innerHTML=''; dock.dataset.h=''; return }
   const n=todays().length;
   const html = `<div class="dock"><span class="cnt"><b>${n}</b>${n===1?'plato':'platos'} ${isCarta()?'en carta':'hoy'}</span><button class="btn ghost" onclick="go('qr')">Cartel</button><button class="btn red" onclick="bigQR()">${QR_ICO}${isCarta()?'QR':'QR de hoy'}</button></div>`;
   if(dock.dataset.h!==html){ const had=!!dock.innerHTML; dock.innerHTML=html; dock.dataset.h=html; if(had) dock.firstChild.style.animation='none' }
@@ -1131,7 +1099,7 @@ function viewQR(){
         <h2>Cómo funciona</h2>
         <ol class="steps">
           <li><span><b>Este QR es para siempre.</b> Imprímelo una vez (o solo el código) y pégalo junto a la pizarra o la carta.</span></li>
-          <li>${carta?'Marcas aquí una vez los platos de tu carta y sus alérgenos. El cliente que escanea ve siempre tu carta tal como la tengas.':'Cada día marcas aquí los platos y sus alérgenos. El cliente que escanea ve siempre el menú de hoy.'}</li>
+          <li>${carta?'Marcas aquí una vez los platos de tu carta y sus alérgenos. El cliente que escanea ve siempre tu carta tal como la tengas.':'Marcas aquí los platos y sus alérgenos. El cliente que escanea ve siempre el último menú que hayas publicado.'}</li>
           <li>Si cambias un plato a mitad de servicio, quien tenga el menú abierto lo ve al momento.</li>
           <li><span><b>Ten los alérgenos también por escrito</b> en el local, para quien los pida. El cartel no lo sustituye.${carta?' Si cambias la carta, vuelve a imprimirlo.':''}</span></li>
         </ol>
@@ -1391,8 +1359,8 @@ async function setKind(k){
   const patch={kind:k};
   if(k==='dia'){ patch.menu_date=todayISO(); patch.menu_updated_at=nowISO() }
   try{ await DB.updateRestaurant(R.id,patch) }catch(e){ return toast('No se ha podido cambiar: '+e.message) }
-  Object.assign(R,patch); shownDay=todayISO(); flashSaved(); go('ajustes');
-  toast(k==='carta' ? 'Ahora tienes una carta fija: tus platos se quedan publicados hasta que los cambies.' : 'Ahora trabajas con menú del día: cada día empezarás el menú de nuevo.');
+  Object.assign(R,patch); flashSaved(); go('ajustes');
+  toast(k==='carta' ? 'Ahora tienes una carta fija: tus platos se quedan publicados hasta que los cambies.' : 'Ahora trabajas con menú del día: se queda publicado hasta que lo cambies o empieces uno nuevo.');
 }
 async function logout(){
   if(user&&user.anon){
