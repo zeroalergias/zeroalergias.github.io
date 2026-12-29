@@ -17,10 +17,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../comun/config.js?v=16"></script>
-<script src="../comun/alergenos.js?v=16"></script>
-<script src="../comun/valoraciones.js?v=16"></script>
-<script src="../comun/datos.js?v=16"></script>
+<script src="../comun/config.js?v=17"></script>
+<script src="../comun/alergenos.js?v=17"></script>
+<script src="../comun/valoraciones.js?v=17"></script>
+<script src="../comun/datos.js?v=17"></script>
 <style>
 :root{
   --forest:#12352b; --forest-2:#1b4a3c; --forest-3:#2a6150; --mint:#bfe8cf; --lime:#d9f26b;
@@ -362,6 +362,27 @@ a{color:inherit}
 .tagp button{border:1.5px solid var(--line-2);background:var(--card);border-radius:99px;min-height:42px;padding:8px 15px;font-size:14.5px;font-weight:600}
 .tagp button.on{background:var(--forest);border-color:var(--forest);color:var(--cream)}
 .rs .field{margin-top:10px} .rs .ferr{color:var(--bad);font-size:14px;font-weight:600;margin:12px 0 0}
+/* ---------- avisar a cocina ---------- */
+.fabs{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));z-index:12;display:flex;justify-content:center;align-items:center;gap:8px;padding:0 12px;pointer-events:none;animation:rise .6s .8s var(--spring) both}
+.fabs .btn{pointer-events:auto;padding:14px 17px;font-size:15.5px;white-space:nowrap;box-shadow:0 14px 30px -10px rgba(18,53,43,.6)}
+.fabs .btn .ico{width:20px;height:20px}
+.fabs .btn.alt{background:var(--card);color:var(--ink);border:1.5px solid var(--line-2)}
+.fabs .btn.wait{background:#f2b84b;color:#3d2a04}
+.mesa{display:flex;align-items:center;gap:14px;margin-top:18px}
+.mesa label{font-family:var(--serif);font-size:24px}
+.mesa input{width:104px;text-align:center;font-family:var(--serif);font-size:30px;border:1.5px solid var(--line-2);border-radius:16px;background:var(--card);padding:6px}
+.mesa input:focus{outline:2px solid var(--forest)}
+.mesa span{font-size:13px;color:var(--ink-2);line-height:1.35}
+.nchk{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:13px 14px;border-radius:16px;background:var(--card);border:1.5px solid var(--line-2);font-size:14px;line-height:1.45;cursor:pointer}
+.nchk input{width:21px;height:21px;flex:none;margin-top:1px;accent-color:var(--forest)}
+.nchk.shake{animation:shake .4s}
+.nst{display:grid;gap:12px;margin:20px 0 0;padding:0;list-style:none}
+.nst li{display:flex;gap:13px;align-items:center;color:var(--ink-3);font-weight:600}
+.nst li>i{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;border:2px solid var(--line-2);font-style:normal}
+.nst li>i svg{width:18px;height:18px}
+.nst li.on{color:var(--ink)} .nst li.on>i{background:var(--forest);border-color:var(--forest);color:var(--lime)}
+.nrep{margin-top:18px;border-radius:22px;background:var(--forest);color:var(--cream);text-align:center;padding:20px 16px;animation:pop .45s var(--spring)}
+.nrep b{display:block;font-family:var(--serif);font-weight:500;font-size:46px;line-height:1.1;color:var(--lime)}
 @media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none!important;transition:none!important} .meter i{transform:none} }
 </style>
 </head>
@@ -375,7 +396,7 @@ const TERMS_URL = new URL('../condiciones/', location.href).href;
 const L = store('msa.');                 // solo para cosas locales: borrador y últimos menús
 const root = document.getElementById('root');
 let P=null, email=null;                  // perfil del usuario conectado
-let rid=null, scanned=null, unwatch=null;
+let rid=null, scanned=null, unwatch=null, mesaQR=null;   // mesaQR: número de mesa que trae el QR
 let draft = L.get('draft', {name:'', allergens:[], traces:false}), step=0;
 let filter='mine';
 let own=false;   // el restaurante abierto es de esta misma cuenta
@@ -422,6 +443,7 @@ async function boot(){
   const h=location.hash;
   const mr=h.match(/^#r=([\w-]+)/), mm=h.match(/^#m=(.+)$/);
   if(mr) rid=mr[1];
+  mesaQR = mr ? +(h.match(/&mesa=(\d{1,3})\b/)||[])[1] || null : null;
   if(mm){ try{ scanned=decodeMenu(mm[1]) }catch{ return fatal('Este QR <em>no se lee</em>.','Puede que esté dañado o incompleto. Pide en el restaurante que lo vuelvan a imprimir.') } }
   loading('Un momento…');
   try{
@@ -612,7 +634,7 @@ async function fetchMenu(){
   // Carta fija: siempre es la misma, no caduca.
   const carta = m.restaurant.kind==='carta';
   const old = !carta && m.restaurant.menu_date < todayISO();
-  return {name:m.restaurant.name, kind:carta?'carta':'dia', sections:carta?(m.restaurant.sections||null):null, date:old?todayISO():m.restaurant.menu_date, price:carta?'':m.restaurant.price, updated:m.restaurant.menu_updated_at, dishes:old?[]:m.dishes};
+  return {name:m.restaurant.name, kind:carta?'carta':'dia', sections:carta?(m.restaurant.sections||null):null, date:old?todayISO():m.restaurant.menu_date, price:carta?'':m.restaurant.price, tables:m.restaurant.tables||0, updated:m.restaurant.menu_updated_at, dishes:old?[]:m.dishes};
 }
 const showMenu = quiet => P ? results(quiet) : guestMenu(quiet);
 /* Textos que cambian si el restaurante tiene carta fija en vez de menú del día */
@@ -639,7 +661,7 @@ async function openMenu(){
     // la nota nunca retrasa el menú: si tarda, aparece después
     await Promise.all([anim, Promise.race([rates, new Promise(r=>setTimeout(r,600))])]);
   } else if(P) await new Promise(r=>scanning(r));
-  showMenu();
+  showMenu(); checkAviso();
   if(wantRate){ wantRate=false; if(rates) rates.then(()=>RT && openRate()) }
   stopWatch();
   if(rid) unwatch = DB.watchMenu(rid, async()=>{
@@ -703,8 +725,8 @@ function guestMenu(quiet){
     <div id="rbox"></div>
     <div class="disc"><span>ⓘ</span><span>ZeroAlergias es solo un nombre: <b>no garantiza que un plato no lleve alérgenos</b>. Esta información la declara el restaurante. Si tienes alguna alergia, coméntalo con el personal antes de pedir. Solo se indican los 14 alérgenos oficiales. <a href="${TERMS_URL}#clientes" target="_blank" rel="noopener">Aviso legal</a></span></div>
     <div style="height:110px"></div>
-    <div class="gfoot"><button class="btn forest" onclick="step=1;onboarding()">${CHECK}<span>Ver según mis alergias</span></button></div>`;
-  if(quiet) root.querySelectorAll('.gc, .gfoot').forEach(e=>e.style.animation='none');
+    ${m.tables?`<div class="fabs"><button class="btn alt" onclick="step=1;onboarding()">Crear mi perfil</button>${avisoBtn()}</div>`:`<div class="gfoot"><button class="btn forest" onclick="step=1;onboarding()">${CHECK}<span>Ver según mis alergias</span></button></div>`}`;
+  if(quiet) root.querySelectorAll('.gc, .gfoot, .fabs').forEach(e=>e.style.animation='none');
   renderRating(quiet);
 }
 
@@ -743,14 +765,14 @@ function rateKey(e){
   const f=[...document.querySelectorAll('.rs button:not([disabled]), .rs input')].filter(x=>x.offsetParent), a=f[0], z=f.at(-1);
   if(e.shiftKey && document.activeElement===a){ e.preventDefault(); z.focus() } else if(!e.shiftKey && document.activeElement===z){ e.preventDefault(); a.focus() }
 }
-function rateSheet(body){
+function rateSheet(body, label='Valorar cómo atienden las alergias'){
   let e=document.querySelector('.rs');
   if(!e){
     rateBack=document.activeElement;
-    e=document.createElement('div'); e.className='rs'; e.setAttribute('role','dialog'); e.setAttribute('aria-modal','true'); e.setAttribute('aria-label','Valorar cómo atienden las alergias');
+    e=document.createElement('div'); e.className='rs'; e.setAttribute('role','dialog'); e.setAttribute('aria-modal','true'); 
     e.onclick=x=>{ if(x.target===e) closeRate() }; document.body.appendChild(e); document.body.style.overflow='hidden'; addEventListener('keydown',rateKey);
   }
-  e.innerHTML=`<div class="rs-card">${body}<button class="x" onclick="closeRate()" aria-label="Cerrar">×</button></div>`;
+  e.setAttribute('aria-label',label); e.innerHTML=`<div class="rs-card">${body}<button class="x" onclick="closeRate()" aria-label="Cerrar">×</button></div>`;
   e.querySelector('.x').focus();
   return e;
 }
@@ -814,6 +836,98 @@ async function openRate(trial){
   paint();
 }
 
+/* ---------- avisar a cocina desde la mesa ----------
+   En el móvil solo se guarda qué aviso es de cada restaurante; lo demás se pregunta a la base de datos.
+   Enviado ≠ visto ≠ contestado: cada paso se dice solo cuando ha pasado de verdad. */
+const BELL='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4M12 5V3"/></svg>';
+const REPLIES={pulgar:'👍', ok:'OK', recibido:'Recibido'};
+let aviso=null, avisoFail=false, avisoT=null;   // aviso enviado al restaurante abierto
+const avisoId = () => rid && L.get('avisos',{})[rid] || null;
+function setAvisoId(r,id){ const a=L.get('avisos',{}); if(id) a[r]=id; else delete a[r]; L.set('avisos',a) }
+const avisoLate = () => aviso && !aviso.reply && Date.now()-new Date(aviso.at)>120000;
+function avisoBtn(){
+  const st = !aviso ? ['forest','Avisar a cocina'] : aviso.reply ? ['forest',`Cocina: ${REPLIES[aviso.reply]}`] : ['wait', avisoLate()?'Cocina no contesta':aviso.seen?'Visto en cocina':'Esperando a cocina'];
+  return `<button class="btn ${st[0]}" id="avBtn" onclick="openAviso()">${BELL}<span>${st[1]}</span></button>`;
+}
+/* Pregunta cómo va el aviso, y sigue preguntando hasta que cocina contesta */
+async function checkAviso(){
+  clearTimeout(avisoT); const r=rid, id=avisoId();
+  if(!id){ if(aviso){ aviso=null; paintAviso() } return }
+  const was=aviso && aviso.id===id ? aviso : null;
+  try{
+    const n=await DB.noticeStatus(id); if(r!==rid || id!==avisoId()) return;
+    avisoFail=false; aviso=n;
+    if(!n) setAvisoId(r,null);
+    paintAviso();
+    if(n && n.reply && was && !was.reply){
+      if(navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate([60,60,120]);
+      if(document.getElementById('list') && !document.querySelector('.rs, #waiter')) avisoStatus();
+      else if(!document.getElementById('nstat')) toast(`Cocina ha contestado: ${REPLIES[n.reply]}`);
+    }
+  }catch{ if(r!==rid) return; avisoFail=true; paintAviso() }
+  if(avisoId() && !(aviso && aviso.reply)) avisoT=setTimeout(checkAviso, document.hidden?15000:3000);
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checkAviso() });
+function paintAviso(){
+  const b=document.getElementById('avBtn'); if(b) b.outerHTML=avisoBtn();
+  if(document.getElementById('nstat')) aviso ? avisoStatus() : closeRate();
+}
+const openAviso = () => aviso ? avisoStatus() : avisoForm();
+function avisoStatus(){
+  const n=aviso, li=(on,ic,t)=>`<li class="${on?'on':''}"><i>${on?CHECK:ic}</i><span>${t}</span></li>`;
+  const html=`<div id="nstat" aria-live="polite"><h2>Aviso de la mesa ${n.mesa}</h2>
+    <p class="fine" style="font-size:15px">Alergia a <b>${esc(listNames(n.allergens))}</b>. ${n.traces?'Toleras trazas.':'Sin trazas.'}</p>
+    <ul class="nst">${li(true,'1','Enviado')}${li(n.seen,'2',n.seen?'Ha llegado a la pantalla de cocina':'Cocina todavía no lo ha visto')}${li(n.reply,'3',n.reply?'Cocina ha contestado':'Esperando su respuesta')}</ul>
+    ${n.reply?`<div class="nrep">Cocina dice:<b>${REPLIES[n.reply]}</b></div>`:''}
+    ${avisoFail&&!n.reply?'<div class="tnote"><b>Sin conexión.</b> No podemos ver si cocina ha contestado. Díselo directamente al personal.</div>':avisoLate()?'<div class="tnote"><b>Cocina no ha contestado.</b> No esperes más: díselo directamente al personal.</div>':''}
+    <p class="fine">${n.reply?'Saben que hay una alergia en tu mesa, pero eso no significa que un plato sea apto para ti. ':'Mientras no contesten, no des por hecho que lo saben. '}Confírmalo siempre con el personal antes de pedir.</p>
+    <button class="btn forest block" style="margin-top:18px" onclick="closeRate()">Volver al menú</button>
+    <button class="btn line block" style="margin-top:10px" onclick="avisoForm()">Enviar otro aviso</button>
+    <button class="btn ghost block" id="nDel" style="color:var(--bad);margin-top:4px">${n.reply?'Borrar este aviso':'Retirar el aviso'}</button></div>`;
+  const cur=document.getElementById('nstat');
+  if(cur && cur.dataset.h===html) return;   // sin cambios: no se repinta ni se mueve el foco
+  const e=rateSheet(html,'Tu aviso a cocina'); document.getElementById('nstat').dataset.h=html;
+  document.getElementById('nDel').onclick=async ev=>{
+    if(!confirm(n.reply?'Cocina dejará de ver este aviso. ¿Borrarlo?':'Cocina dejará de verlo. ¿Retirar el aviso?')) return;
+    ev.target.disabled=true;
+    try{ await DB.withdrawNotice(n.id) }catch(x){ ev.target.disabled=false; return toast(x.message) }
+    setAvisoId(rid,null); aviso=null; closeRate(); paintAviso(); toast('Aviso borrado');
+  };
+}
+function avisoForm(){
+  const m=scanned, sel=new Set(P?P.allergens:draft.allergens);
+  const e=rateSheet(`<div id="nform"><h2>Avisa a cocina de tu alergia</h2><p class="fine" style="font-size:15px">${esc(m.name)} lo verá en la pantalla de cocina y podrá contestarte.</p>
+    <form novalidate>
+    <div class="mesa"><label for="nmesa">Mesa</label><input id="nmesa" type="number" inputmode="numeric" min="1" max="${m.tables}" value="${mesaQR||''}"><span>${mesaQR?'Es la de tu QR. Compruébala.':'Mira el número debajo del QR de tu mesa.'}</span></div>
+    <p class="q">Soy alérgico o alérgica a</p>
+    <div class="light"><div class="atiles" id="ntiles">${ALG.map(a=>tileA(a,[...sel]).replace('<button','<button type="button"')).join('')}</div></div>
+    <p class="fine">Si tu alergia no está aquí, díselo directamente al personal.</p>
+    <label class="nchk"><input type="checkbox" id="ntr" ${P&&P.traces?'checked':''}><span><b>Tolero trazas.</b> Si no lo marcas, cocina verá que tampoco puedes tomar trazas.</span></label>
+    <label class="nchk" id="ncl"><input type="checkbox" id="nok"><span>Doy mi permiso para enviar a este restaurante mi mesa y mis alergias, que son un dato de salud. No se envía mi nombre, y a las 24 horas dejan de verse. <a href="${TERMS_URL}#privacidad" target="_blank" rel="noopener">Privacidad</a></span></label>
+    <p class="ferr" role="alert" hidden></p>
+    <button class="btn forest block" id="ngo" style="margin-top:18px">${BELL}Enviar a cocina</button></form></div>`,'Avisar a cocina');
+  const er=e.querySelector('.ferr'), go=document.getElementById('ngo'), fail=t=>{ er.textContent=t; er.hidden=false; er.scrollIntoView({block:'nearest'}) };
+  document.getElementById('ntiles').onclick=ev=>{
+    const b=ev.target.closest('.at'); if(!b) return; const k=b.dataset.k, on=!sel.has(k);
+    on?sel.add(k):sel.delete(k); b.classList.toggle('sel',on); b.setAttribute('aria-pressed',on); b.querySelector('.ck').innerHTML=on?SMALLCK:'';
+  };
+  e.querySelector('form').onsubmit=async ev=>{
+    ev.preventDefault(); er.hidden=true;
+    const mesa=Number(document.getElementById('nmesa').value), r=rid;
+    if(!Number.isInteger(mesa) || mesa<1 || mesa>m.tables) return fail(`Escribe tu número de mesa, del 1 al ${m.tables}.`);
+    if(!sel.size) return fail('Marca al menos un alérgeno.');
+    if(!document.getElementById('nok').checked){ const l=document.getElementById('ncl'); l.classList.remove('shake'); void l.offsetWidth; l.classList.add('shake'); return fail('Marca la casilla del permiso para poder enviarlo.') }
+    go.disabled=true; go.innerHTML='<span class="spinner sm"></span>Enviando…';
+    try{
+      const a={mesa, allergens:ALG.map(x=>x.k).filter(k=>sel.has(k)), traces:document.getElementById('ntr').checked};
+      const id=await DB.sendNotice(r,a);
+      setAvisoId(r,id); if(r!==rid) return;
+      aviso={id, ...a, at:nowISO(), seen:null, reply:null}; avisoFail=false; mesaQR=mesa;
+      if(document.getElementById('nform')) avisoStatus(); paintAviso(); clearTimeout(avisoT); avisoT=setTimeout(checkAviso,1500);
+    }catch(x){ go.disabled=false; go.innerHTML=BELL+'Enviar a cocina'; fail('No se ha enviado. '+x.message) }
+  };
+}
+
 /* ---------- animación de "leyendo el menú" ---------- */
 function scanning(done){
   theme('dark'); window.scrollTo(0,0);
@@ -863,8 +977,8 @@ function results(quiet){
     <div id="rbox"></div>
     <div class="disc"><span>ⓘ</span><span>ZeroAlergias es solo un nombre: <b>no garantiza que un plato no lleve alérgenos</b>. Esta información la declara el restaurante. Antes de pedir, coméntalo con el personal: puedes enseñarles tu tarjeta de alergias. Solo se tienen en cuenta los 14 alérgenos oficiales. <a href="${TERMS_URL}#clientes" target="_blank" rel="noopener">Aviso legal</a></span></div>
     <div style="height:110px"></div>
-    <button class="btn forest fab" onclick="waiter()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h6M7 14h4"/><circle cx="16.5" cy="12" r="1.8"/></svg><span>Enseñar al camarero</span></button>`;
-  if(quiet) root.querySelectorAll('.meter i, .dc, .fab').forEach(e=>e.style.animation='none');
+    ${m.tables?`<div class="fabs"><button class="btn alt" onclick="waiter()">Mi tarjeta</button>${avisoBtn()}</div>`:`<button class="btn forest fab" onclick="waiter()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h6M7 14h4"/><circle cx="16.5" cy="12" r="1.8"/></svg><span>Enseñar al camarero</span></button>`}`;
+  if(quiet) root.querySelectorAll('.meter i, .dc, .fab, .fabs').forEach(e=>e.style.animation='none');
   const seg=document.getElementById('seg');
   if(seg){ seg.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; filter=b.dataset.f; seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); knob(); renderList(rows) }; requestAnimationFrame(knob); document.fonts && document.fonts.ready.then(knob) }
   renderList(rows, quiet);

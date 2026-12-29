@@ -18,10 +18,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../comun/config.js?v=16"></script>
-<script src="../comun/alergenos.js?v=16"></script>
-<script src="../comun/valoraciones.js?v=16"></script>
-<script src="../comun/datos.js?v=16"></script>
+<script src="../comun/config.js?v=17"></script>
+<script src="../comun/alergenos.js?v=17"></script>
+<script src="../comun/valoraciones.js?v=17"></script>
+<script src="../comun/datos.js?v=17"></script>
 <style>
 :root{
   --paper:#f3eee4; --paper-2:#ebe4d6; --card:#fffdf8; --ink:#221d17; --ink-2:#5c5347; --ink-3:#8f8576;
@@ -318,12 +318,17 @@ h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;let
   .poster{padding:28px 20px 22px}
   .p-title{font-size:38px}
   .tag{display:none}
+  .tabs{gap:0} .tabs button{margin-right:12px;padding-left:2px;padding-right:2px;font-size:14.5px}
 }
 @media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none!important;transition:none!important} }
 @media print{
   @page{margin:12mm}
   body{background:#fff}
-  .top,.dock,.side,.toast,.noprint{display:none!important}
+  .top,.dock,.side,.toast,.noprint,#alerts{display:none!important}
+  body.tq-on > :not(#tqPrint){display:none!important}
+  body.tq-on #tqPrint{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}
+  body.tq-on .tq{border:1px dashed #999;border-radius:3mm;padding:4mm 4mm 3mm}
+  body.tq-on .tq svg{width:44mm;margin:2mm auto 1.5mm}
   body.bq-open > :not(.bigqr){display:none!important}
   .bigqr{position:static;background:none;backdrop-filter:none;animation:none;padding:0}
   .bq-card{box-shadow:none;animation:none;width:150mm;margin:0 auto}
@@ -353,6 +358,39 @@ h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;let
 .trial{display:block;margin-top:10px;border:1px dashed var(--line-2);background:var(--card);border-radius:12px;padding:9px 13px;font-size:13.5px;color:var(--ink-2);text-align:left}
 .trial b{color:var(--tomato)}
 
+/* ---------- avisos de alergia de las mesas ---------- */
+#alerts{position:fixed;inset:0 0 auto 0;z-index:70;display:grid;gap:10px;max-height:88dvh;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 12px 12px;pointer-events:none}
+#alerts>*{pointer-events:auto;width:100%;max-width:560px;margin:0 auto}
+.av-card{background:#fff;border:2.5px solid var(--tomato);border-radius:22px;padding:16px;box-shadow:0 24px 60px -16px rgba(60,20,10,.6);animation:bqIn .45s var(--spring) both}
+.av-hd{display:flex;align-items:baseline;gap:10px;justify-content:space-between}
+.av-hd b{font-family:var(--serif);font-size:34px;line-height:1;font-weight:500}
+.av-hd time{font-size:13.5px;color:var(--ink-2)}
+.av-al{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 8px}
+.av-al span{display:inline-flex;align-items:center;gap:6px;background:var(--tomato);color:#fff;border-radius:11px;padding:7px 12px 7px 9px;font-weight:700;font-size:16.5px}
+.av-tr{font-size:14.5px;font-weight:600;color:var(--tomato-ink)}
+.av-tr.ok{color:var(--ink-2)}
+.av-re{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.av-re button{min-height:56px;border:none;border-radius:15px;background:var(--ink);color:var(--paper);font-weight:700;font-size:17px;padding:6px}
+.av-re button.up{font-size:26px}
+.av-re button:active{transform:scale(.96)} .av-re button[disabled]{opacity:.45}
+.av-off{background:var(--ochre-soft);color:#5a3d05;border:1px solid #ead39d;border-radius:14px;padding:11px 14px;font-size:14px;font-weight:600}
+.av-n{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:var(--tomato);color:#fff;font-size:12px;padding:0 6px;margin-left:6px}
+.av-row{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.av-row .av-hd b{font-size:23px} .av-row .av-al{margin:9px 0 6px} .av-row .av-al span{font-size:14px;padding:4px 10px 4px 7px;background:var(--tomato-soft);color:var(--tomato-ink)}
+.av-row .av-al .ico{width:18px;height:18px}
+.av-done{margin-top:7px;font-size:14px;color:var(--olive);font-weight:600}
+
+/* ---------- QR numerados de las mesas ---------- */
+.mesas{margin-top:46px}
+.mesas .field input{max-width:120px;font-size:20px}
+.tq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:20px 0;max-width:680px}
+.tq{background:#fff;color:#1c1813;border:1px solid var(--line-2);border-radius:14px;padding:14px 12px 12px;text-align:center;break-inside:avoid}
+.tq i{display:block;font-family:var(--serif);font-size:14px;line-height:1.2;overflow-wrap:anywhere}
+.tq svg{display:block;width:100%;height:auto;margin:9px 0 7px}
+.tq b{display:block;font-family:var(--serif);font-weight:600;font-size:30px;line-height:1.05}
+.tq span{display:block;font-size:11.5px;line-height:1.35;margin-top:5px;color:#4a4236}
+#tqPrint{display:none}
+
 /* ---------- historial de cambios ---------- */
 .h-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
 .h-bar input{border:1px solid var(--line-2);background:var(--card);border-radius:12px;padding:9px 12px;font:inherit;font-size:16px;color:var(--ink)}
@@ -379,11 +417,14 @@ h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;let
   <nav class="tabs" id="tabs" hidden>
     <button data-v="menu" onclick="go('menu')">Menú de hoy</button>
     <button data-v="qr" onclick="go('qr')">Cartel QR<span class="dotn" id="qrDot" hidden></span></button>
+    <button data-v="avisos" onclick="go('avisos')" hidden>Avisos<span id="avN"></span></button>
     <button data-v="ajustes" onclick="go('ajustes')">Ajustes</button>
     <span class="ind" id="ind"></span>
   </nav>
 </header>
+<div id="alerts" role="alert"></div>
 <main id="app"></main>
+<div id="tqPrint"></div>
 <div id="dock"></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -535,9 +576,10 @@ function go(v){
   const inApp = !OUT_VIEWS.includes(v);
   document.querySelector('#tabs [data-v=menu]').textContent = isCarta() ? 'Mi carta' : 'Menú de hoy';
   document.getElementById('tabs').hidden = !inApp;
+  watchAvisos(inApp);
   const av=document.getElementById('avatar'); av.hidden=!inApp; if(R) av.textContent=(R.name.trim()[0]||'·').toUpperCase();
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.v===(v==='historial'?'ajustes':v)));
-  ({cargando:viewLoading, entrar:viewEntrar, tipo:viewTipo, alta:viewAlta, condiciones:viewCondiciones, menu:viewMenu, qr:viewQR, ajustes:viewAjustes, historial:viewHistorial})[v]();
+  ({cargando:viewLoading, entrar:viewEntrar, tipo:viewTipo, alta:viewAlta, condiciones:viewCondiciones, menu:viewMenu, qr:viewQR, ajustes:viewAjustes, historial:viewHistorial, avisos:viewAvisos})[v]();
   [...app.children].forEach((c,i)=>c.style.setProperty('--i',i));
   app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
   moveInd(); if(inApp) refreshStatus(); else renderDock();
@@ -1093,7 +1135,126 @@ function viewQR(){
           <button class="btn" onclick="navigator.clipboard.writeText(this.dataset.u).then(()=>toast('Enlace copiado: pégalo en tu Instagram o Google Maps'))" data-u="${esc(url)}">Copiar enlace del menú</button>
         </div>
       </aside>
-    </div>`;
+    </div>
+    ${'tables' in R?'<section class="mesas noprint" id="mesas"></section>':''}`;
+  renderMesas();
+}
+
+/* ---------- un QR numerado por mesa ----------
+   Todos abren el mismo menú; cada uno lleva además su número, para que el cliente no tenga que escribirlo. */
+const MAX_MESAS=200;
+function mesaCard(n){
+  const q=qrcode(0,'M'); q.addData(clientUrl()+'&mesa='+n); q.make();
+  return `<div class="tq"><i>${esc(R.name)}</i>${q.createSvgTag({cellSize:4, margin:0, scalable:true})}<b>Mesa ${n}</b><span>¿Tienes alergias? Escanea, avisa a cocina y díselo también a nuestro personal.</span></div>`;
+}
+function renderMesas(){
+  const el=document.getElementById('mesas'); if(!el) return;
+  const n=R.tables||0, show=Math.min(n,4);
+  el.innerHTML = `<h2>Un QR para cada mesa</h2>
+    <p class="muted" style="max-width:620px;margin:8px 0 16px">Todos abren el mismo menú, pero cada uno lleva su número debajo. El cliente con alergia puede avisar a cocina desde su mesa, y tú le contestas con un toque en <b>Avisos</b>.</p>
+    <form class="field" onsubmit="event.preventDefault(); saveMesas(this.nm.value)"><label for="nmesas">¿Cuántas mesas tienes?</label>
+      <div class="sh-row"><input id="nmesas" name="nm" type="number" inputmode="numeric" min="0" max="${MAX_MESAS}" value="${n||''}" placeholder="15"><button class="btn dark">Guardar</button></div></form>
+    ${!n?'':!window.qrcode?'<p class="muted">Sin conexión para generar los QR.</p>':`<div class="tq-grid">${Array.from({length:show},(_,i)=>mesaCard(i+1)).join('')}</div>
+      ${n>show?`<p class="muted small" style="margin:-8px 0 16px">…y así hasta la mesa ${n}.</p>`:''}
+      <button class="btn red" onclick="printMesas()">${n===1?'Imprimir el QR de la mesa':`Imprimir los ${n} QR de las mesas`}</button>
+      <div class="warn" style="max-width:620px"><b>Ten la app abierta en cocina durante el servicio.</b> Si está cerrada o la pantalla apagada, los avisos no se ven, y al cliente le saldrá que cocina aún no lo ha visto. Para dejar de recibir avisos, pon 0 mesas.</div>`}`;
+}
+async function saveMesas(v){
+  const n=v.trim()===''?0:Number(v);
+  if(!Number.isInteger(n) || n<0 || n>MAX_MESAS) return toast(`Escribe un número entre 0 y ${MAX_MESAS}`);
+  try{ await DB.updateRestaurant(R.id,{tables:n||null}) }catch(e){ return toast('No se ha podido guardar: '+e.message) }
+  R.tables=n||null; flashSaved(); renderMesas(); watchAvisos(true); moveInd();
+  toast(n ? `${n} ${n===1?'mesa guardada':'mesas guardadas'}. Ya puedes imprimir sus QR.` : 'Avisos de las mesas desactivados');
+}
+const endPrintMesas = () => { document.body.classList.remove('tq-on'); document.getElementById('tqPrint').innerHTML='' };
+addEventListener('afterprint', endPrintMesas);
+function printMesas(){
+  if(!window.qrcode) return toast('Sin conexión: no se han podido generar los QR');
+  document.getElementById('tqPrint').innerHTML=Array.from({length:R.tables},(_,i)=>mesaCard(i+1)).join('');
+  document.body.classList.add('tq-on'); window.print();
+}
+
+/* ---------- avisos de alergia que mandan las mesas ----------
+   Llegan en directo y, por si falla la conexión en directo, se vuelven a pedir cada 8 segundos. */
+const REPLIES = {pulgar:['👍','Pulgar arriba'], ok:['OK','OK'], recibido:['Recibido','Recibido']};
+let avisos=[], avStop=null, avRid=null, avTimer=null, avBusy=false, avAgain=false, avFails=0, avKnown=new Set(), avBeep=0, audio=null;
+/* El navegador solo deja sonar después de tocar la pantalla una vez */
+addEventListener('pointerdown', ()=>{ try{ audio ??= new (window.AudioContext||window.webkitAudioContext)(); if(audio.state==='suspended') audio.resume() }catch{} });
+function beep(){
+  avBeep=Date.now();
+  if(navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate([200,100,200,100,300]);
+  if(!audio || audio.state!=='running') return;
+  [0,.22,.44].forEach((t,i)=>{ const o=audio.createOscillator(), g=audio.createGain(), at=audio.currentTime+t; o.frequency.value=i===2?1175:880; g.gain.setValueAtTime(.35,at); g.gain.exponentialRampToValueAtTime(.001,at+.2); o.connect(g).connect(audio.destination); o.start(at); o.stop(at+.21) });
+}
+function watchAvisos(inApp){
+  const on = !!(inApp && R && R.tables);
+  document.querySelector('#tabs [data-v=avisos]').hidden = !on;
+  if(on && avRid===R.id) return;
+  if(avStop) avStop(); clearInterval(avTimer); avStop=avTimer=avRid=null; avisos=[]; avKnown=new Set(); avFails=0; paintAvisos();
+  if(!on) return;
+  avRid=R.id; avStop=DB.watchNotices(R.id, loadAvisos); avTimer=setInterval(loadAvisos, 8000); loadAvisos();
+}
+async function loadAvisos(){
+  if(!avRid) return;
+  if(avBusy){ avAgain=true; return }
+  avBusy=true; const id=avRid;
+  try{
+    const l=await DB.notices(); if(id!==avRid) return;
+    avFails=0; avisos=l;
+    const pend=l.filter(n=>!n.reply), fresh=pend.filter(n=>!avKnown.has(n.id));
+    fresh.forEach(n=>avKnown.add(n.id));
+    paintAvisos();
+    if(fresh.length || (pend.length && Date.now()-avBeep>30000)) beep();   // sigue sonando mientras quede alguno sin contestar
+    markSeen();
+  }catch{ if(id===avRid){ avFails++; paintAvisos() } }
+  finally{ avBusy=false; if(avAgain){ avAgain=false; loadAvisos() } }
+}
+/* «Visto» solo cuenta si la pantalla está de verdad a la vista */
+function markSeen(){
+  if(document.visibilityState!=='visible') return;
+  const ids=avisos.filter(n=>!n.seen && !n.reply).map(n=>n.id); if(!ids.length) return;
+  DB.noticesSeen(ids).then(()=>avisos.forEach(n=>{ if(ids.includes(n.id)) n.seen=nowISO() })).catch(()=>{});
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) loadAvisos() });
+const avTime = n => new Date(n.at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+const avBody = n => `<div class="av-hd"><b>Mesa ${n.mesa}</b><time>${avTime(n)}</time></div>
+  <div class="av-al">${n.allergens.map(k=>`<span>${icon(k)}${esc(ALG_BY[k].n)}</span>`).join('')}</div>
+  <div class="av-tr ${n.traces?'ok':''}">${n.traces?'Dice que tolera trazas':'Tampoco puede tomar trazas'}</div>`;
+function paintAvisos(){
+  const box=document.getElementById('alerts'), pend=avisos.filter(n=>!n.reply).sort((a,b)=>a.at<b.at?-1:1);
+  document.getElementById('avN').className=pend.length?'av-n':''; document.getElementById('avN').textContent=pend.length||'';
+  document.title=(pend.length?`(${pend.length}) Aviso de alergia · `:'')+'ZeroAlergias · cocina';
+  /* Las tarjetas que ya están no se vuelven a dibujar: así no se mueven justo al ir a tocarlas */
+  const ids=new Set(pend.map(n=>n.id));
+  box.querySelectorAll('.av-card').forEach(c=>{ if(!ids.has(c.dataset.id)) c.remove() });
+  pend.forEach(n=>{
+    if(box.querySelector(`[data-id="${n.id}"]`)) return;
+    const c=document.createElement('article'); c.className='av-card'; c.dataset.id=n.id;
+    c.innerHTML=`${avBody(n)}<div class="av-re">${Object.entries(REPLIES).map(([k,[t,l]])=>`<button disabled class="${k==='pulgar'?'up':''}" aria-label="Contestar: ${l}" onclick="replyAviso('${n.id}','${k}')">${t}</button>`).join('')}</div>`;
+    box.appendChild(c);
+    setTimeout(()=>c.querySelectorAll('button').forEach(b=>b.disabled=false), 700);   // que no se conteste sin querer si aparece bajo el dedo
+  });
+  let off=box.querySelector('.av-off');
+  if(avFails>=2 && !off){ off=document.createElement('div'); off.className='av-off'; off.textContent='Sin conexión: ahora mismo no te llegan los avisos de las mesas.'; box.prepend(off) }
+  else if(avFails<2 && off) off.remove();
+  if(view==='avisos') renderAvisos();
+}
+async function replyAviso(id,k){
+  const c=document.querySelector(`#alerts [data-id="${id}"]`), bs=c?[...c.querySelectorAll('button')]:[]; bs.forEach(b=>b.disabled=true);
+  try{ await DB.replyNotice(id,k) }catch(e){ bs.forEach(b=>b.disabled=false); return toast('No se ha enviado la respuesta: '+e.message) }
+  const n=avisos.find(x=>x.id===id); if(n) n.reply=k;
+  paintAvisos(); toast(`Respuesta enviada${n?` a la mesa ${n.mesa}`:''}`); loadAvisos();
+}
+function viewAvisos(){
+  if(!R.tables) return go('qr');
+  app.innerHTML=`<section><div class="kicker">Últimas 24 horas</div><h1>Avisos <em>de las mesas</em></h1>
+    <p class="muted small" style="max-width:620px;margin:10px 0 0">Aquí llegan las alergias que te mandan los clientes desde su mesa. Ten esta app abierta y toca la pantalla una vez al empezar, para que pueda sonar. Contestar solo le dice al cliente que lo sabéis: antes de servirle, comprobad sus platos. A las 24 horas dejan de verse.</p></section>
+    <div class="h-list" id="avList" style="margin-top:22px"></div>`;
+  renderAvisos();
+}
+function renderAvisos(){
+  const el=document.getElementById('avList'); if(!el) return;
+  el.innerHTML = avisos.length ? avisos.map(n=>`<article class="av-row">${avBody(n)}<div class="av-done" ${n.reply?'':'style="color:var(--tomato)"'}>${n.reply?`Contestado: ${REPLIES[n.reply][0]}`:'Sin contestar'}</div></article>`).join('') : '<p class="muted">Todavía no hay avisos.</p>';
 }
 
 /* ---------- ajustes ---------- */
@@ -1124,7 +1285,7 @@ function viewAjustes(){
       <div><button class="btn quiet" style="color:var(--tomato);padding-left:0" onclick="logout()">${user.anon?'Salir y borrar la prueba':'Cerrar sesión'}</button></div>
     </div>
     ${user.anon?'':`<div class="panel">
-      <div><b>Borrar mi cuenta</b><p class="muted small" style="margin:4px 0 0">Se borran tu restaurante, todos tus platos, el historial de cambios y tu correo. El QR dejará de funcionar. No se puede deshacer.</p></div>
+      <div><b>Borrar mi cuenta</b><p class="muted small" style="margin:4px 0 0">Se borran tu restaurante, todos tus platos, el historial de cambios, los avisos de las mesas y tu correo. El QR dejará de funcionar. No se puede deshacer.</p></div>
       <div><button class="btn quiet" style="color:var(--tomato);padding-left:0" onclick="deleteAccount()">Borrar mi cuenta y todos mis datos</button></div>
     </div>`}`;
   /* Si la base de datos aún no tiene el historial (actualizacion-7.sql), no se ofrece */

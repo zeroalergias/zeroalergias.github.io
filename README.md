@@ -9,6 +9,10 @@ Dos apps web para que la gente con alergias alimentarias vea qué alérgenos dec
 
 El QR del restaurante abre directamente la app de alergias con el menú de ese día (o con su carta, si es de carta fija). Si el restaurante cambia algo, el cliente lo ve en directo.
 
+### Mesas y avisos a cocina
+
+En **Cartel QR**, el restaurante dice cuántas mesas tiene e imprime un QR por mesa con su número debajo. Todos abren el mismo menú; el enlace lleva además `&mesa=N`. El cliente pulsa **Avisar a cocina**, y a cocina le sale en pantalla la mesa y las alergias, con tres respuestas de un toque (👍, OK, Recibido). El cliente ve si está enviado, si ha salido en la pantalla de cocina y qué le han contestado. La app de cocina tiene que estar abierta. A las 24 horas los avisos dejan de verse.
+
 ## Estructura
 
 ```
@@ -50,7 +54,7 @@ y abre <http://localhost:8765/restaurante/>.
 4. En **Authentication → URL Configuration**, pon como *Site URL* la dirección donde publiques la web.
    Para que funcione **«Probar sin cuenta»** (restaurante y alérgico), activa **Authentication → Sign In / Providers → Allow anonymous sign-ins**.
    Mientras pruebas, puedes desactivar **Authentication → Providers → Email → Confirm email** para no tener que confirmar cada cuenta por correo.
-   Si ya habías ejecutado el esquema antes, ejecuta también [`supabase/actualizacion-3.sql`](supabase/actualizacion-3.sql) (permite borrar la cuenta entera, correo incluido, desde las apps) y [`supabase/actualizacion-4.sql`](supabase/actualizacion-4.sql) (tipo de restaurante: menú del día o carta fija, y secciones propias de la carta) y [`supabase/actualizacion-5.sql`](supabase/actualizacion-5.sql) y [`supabase/actualizacion-6.sql`](supabase/actualizacion-6.sql) (valoraciones y nota desde la primera; hasta que se ejecute, las apps no enseñan ninguna nota) y [`supabase/actualizacion-7.sql`](supabase/actualizacion-7.sql) (historial de cambios de los platos; hasta que se ejecute, no aparece en Ajustes).
+   Si ya habías ejecutado el esquema antes, ejecuta también [`supabase/actualizacion-3.sql`](supabase/actualizacion-3.sql) (permite borrar la cuenta entera, correo incluido, desde las apps) y [`supabase/actualizacion-4.sql`](supabase/actualizacion-4.sql) (tipo de restaurante: menú del día o carta fija, y secciones propias de la carta) y [`supabase/actualizacion-5.sql`](supabase/actualizacion-5.sql) y [`supabase/actualizacion-6.sql`](supabase/actualizacion-6.sql) (valoraciones y nota desde la primera; hasta que se ejecute, las apps no enseñan ninguna nota) y [`supabase/actualizacion-7.sql`](supabase/actualizacion-7.sql) (historial de cambios de los platos; hasta que se ejecute, no aparece en Ajustes) y [`supabase/actualizacion-8.sql`](supabase/actualizacion-8.sql) (mesas y avisos de alergia a cocina; hasta que se ejecute, no aparecen).
    Para **«Continuar con Google»** (opcional): activa **Authentication → Sign In / Providers → Google** con un cliente OAuth de Google Cloud, y añade `https://TU-USUARIO.github.io/**` en **URL Configuration → Redirect URLs**. El botón sale solo cuando está activado.
 5. Rellena en [`comun/config.js`](comun/config.js) `RESPONSABLE`, `NIF`, `DOMICILIO` y `CONTACTO`: salen en el aviso legal y la privacidad. Mientras estén vacíos, la página de condiciones los marca en rojo como pendientes.
 

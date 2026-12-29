@@ -42,6 +42,10 @@ function niceError(e){
   if(/failed to fetch|network/i.test(m)) return new Error('Sin conexión. Comprueba tu internet e inténtalo de nuevo.');
   if(/rate limit/i.test(m)) return new Error('Demasiados intentos seguidos. Espera un minuto.');
   if(/column .*(kind|sections)|(kind|sections).* column|'(kind|sections)'/i.test(m)) return new Error('Falta actualizar la base de datos: ejecuta supabase/actualizacion-4.sql en Supabase.');
+  if(/aviso_apagado/.test(m)) return new Error('Este restaurante no recibe avisos por la app. Díselo al personal.');
+  if(/aviso_mesa/.test(m)) return new Error('Ese número de mesa no existe en este restaurante. Míralo debajo del QR.');
+  if(/aviso_limite/.test(m)) return new Error('Hay demasiados avisos seguidos. Díselo directamente al personal.');
+  if(/aviso_alergenos/.test(m)) return new Error('Marca al menos un alérgeno.');
   return new Error(m);
 }
 
@@ -62,6 +66,9 @@ const rowToLog = r => ({id:r.id, dish:r.dish_id, at:r.at, by:r.email||null, user
 const LOG_PAGE=100;
 /* Principio y fin de un día (YYYY-MM-DD) en la hora de este móvil */
 const dayRange = day => { const a=new Date(day+'T00:00'), b=new Date(a); b.setDate(b.getDate()+1); return [a.toISOString(), b.toISOString()] };
+
+/* Aviso de alergia de una mesa a cocina */
+const rowToNotice = r => ({id:r.id, mesa:r.table_no, allergens:r.allergens||[], traces:!!r.traces, at:r.created_at, seen:r.seen_at||null, reply:r.reply||null});
 
 function createDB(app){
   const hasCfg = typeof MS_CONFIG!=='undefined' && MS_CONFIG.SUPABASE_URL && MS_CONFIG.SUPABASE_ANON_KEY;
@@ -124,9 +131,9 @@ function supabaseDB(app){
       // kind = 'dia' (menú del día) o 'carta' (carta fija); sections = secciones de la carta.
       // Si la base de datos aún no tiene esas columnas, se piden sin ellas.
       let q;
-      for(const extra of [',kind,sections', ',kind', '']){
+      for(const extra of [',kind,sections,tables', ',kind,sections', ',kind', '']){
         q = await sb.from('restaurants').select('id,name,price,menu_date,menu_updated_at'+extra).eq('id',rid).maybeSingle();
-        if(!(q.error && /kind|sections/i.test(q.error.message||''))) break;
+        if(!(q.error && /kind|sections|tables/i.test(q.error.message||''))) break;
       }
       const r = ok(q);
       if(!r) return null;
@@ -139,6 +146,20 @@ function supabaseDB(app){
         .on('postgres_changes',{event:'*',schema:'public',table:'dishes',filter:'restaurant_id=eq.'+rid}, ()=>cb())
         .on('postgres_changes',{event:'*',schema:'public',table:'restaurants',filter:'id=eq.'+rid}, ()=>cb())
         .subscribe();
+      return ()=>sb.removeChannel(ch);
+    },
+
+    /* ---- avisos de alergia a cocina (supabase/actualizacion-8.sql) ----
+       Cliente: enviar, mirar cómo va (null = ya no existe) y retirar. */
+    async sendNotice(rid,{mesa,allergens,traces}){ return ok(await sb.rpc('send_notice',{rid, mesa, alg:allergens, trazas:traces})) },
+    async noticeStatus(id){ const r=ok(await sb.rpc('notice_status',{nid:id}))[0]; return r ? rowToNotice({...r,id}) : null },
+    async withdrawNotice(id){ ok(await sb.rpc('withdraw_notice',{nid:id})) },
+    /* Cocina */
+    async notices(){ return ok(await sb.rpc('my_notices')).map(rowToNotice) },
+    async noticesSeen(ids){ ok(await sb.rpc('notices_seen',{ids})) },
+    async replyNotice(id,reply){ ok(await sb.rpc('reply_notice',{nid:id, r:reply})) },
+    watchNotices(rid, cb){
+      const ch=sb.channel('avisos-'+rid).on('postgres_changes',{event:'*',schema:'public',table:'kitchen_notices',filter:'restaurant_id=eq.'+rid}, ()=>cb()).subscribe();
       return ()=>sb.removeChannel(ch);
     },
 
@@ -196,7 +217,7 @@ function supabaseDB(app){
 function demoDB(app){
   const KEY='msdb', SKEY='msdb.session.'+app;
   const load = () => { try{ return JSON.parse(localStorage.getItem(KEY)) || {} }catch{ return {} } };
-  const db = () => { const d=load(); d.users??=[]; d.restaurants??=[]; d.dishes??=[]; d.profiles??=[]; d.ratings??=[]; d.log??=[]; return d };
+  const db = () => { const d=load(); d.users??=[]; d.restaurants??=[]; d.dishes??=[]; d.profiles??=[]; d.ratings??=[]; d.log??=[]; d.notices=(d.notices||[]).filter(x=>Date.now()-new Date(x.created_at)<864e5); return d };
   const save = d => localStorage.setItem(KEY, JSON.stringify(d));
   const id = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16));
   const hash = s => { let h=5381; for(const ch of s) h=((h<<5)+h+ch.charCodeAt(0))|0; return 'h'+(h>>>0).toString(36) };
@@ -238,7 +259,7 @@ function demoDB(app){
     async signOut(){ localStorage.removeItem(SKEY) },
 
     async myRestaurant(){ return wait(db().restaurants.find(r=>r.owner===uid()) || null) },
-    async createRestaurant({name,price,kind='dia',sections=null,terms_accepted_at=null}){ const d=db(); const r={id:id(),owner:uid(),name,price,kind,sections,terms_accepted_at,menu_date:todayISO(),menu_updated_at:new Date().toISOString()}; d.restaurants.push(r); save(d); return wait(r) },
+    async createRestaurant({name,price,kind='dia',sections=null,terms_accepted_at=null}){ const d=db(); const r={id:id(),owner:uid(),name,price,kind,sections,tables:null,terms_accepted_at,menu_date:todayISO(),menu_updated_at:new Date().toISOString()}; d.restaurants.push(r); save(d); return wait(r) },
     async updateRestaurant(rid,patch){ const d=db(); Object.assign(d.restaurants.find(r=>r.id===rid && r.owner===uid()), patch); save(d) },
     async dishes(rid){ return wait(db().dishes.filter(x=>x.restaurant_id===rid).sort((a,b)=>a.position-b.position).map(rowToDish)) },
     async addDish(rid,dish){ const d=db(); const row={position:0,contains:[],traces:[],on_today:true,reviewed:false,...dishToRow(dish),id:id(),restaurant_id:rid,created_at:Date.now()}; d.dishes.push(row); log(d,'alta',row); save(d); return wait(rowToDish(row)) },
@@ -263,6 +284,19 @@ function demoDB(app){
       return wait({restaurant:pub, dishes:d.dishes.filter(x=>x.restaurant_id===rid && x.on_today).sort((a,b)=>a.position-b.position).map(rowToDish)});
     },
     watchMenu(rid, cb){ const h=e=>{ if(e.key===KEY) cb() }; addEventListener('storage',h); return ()=>removeEventListener('storage',h) },
+
+    async sendNotice(rid,{mesa,allergens,traces}){
+      const d=db(), r=d.restaurants.find(x=>x.id===rid), bad=m=>{ throw niceError({message:m}) };
+      if(!r?.tables) bad('aviso_apagado'); if(!(mesa>=1 && mesa<=r.tables)) bad('aviso_mesa'); if(!allergens.length) bad('aviso_alergenos');
+      const n={id:id(), restaurant_id:rid, table_no:mesa, allergens, traces, created_at:new Date().toISOString(), seen_at:null, reply:null};
+      d.notices.push(n); save(d); return wait(n.id);
+    },
+    async noticeStatus(nid){ const n=db().notices.find(x=>x.id===nid); return wait(n?rowToNotice(n):null) },
+    async withdrawNotice(nid){ const d=db(); d.notices=d.notices.filter(x=>x.id!==nid); save(d); return wait() },
+    async notices(){ const d=db(), r=d.restaurants.find(x=>x.owner===uid()); return wait(d.notices.filter(x=>x.restaurant_id===r?.id).reverse().map(rowToNotice)) },
+    async noticesSeen(ids){ const d=db(); d.notices.forEach(x=>{ if(ids.includes(x.id)) x.seen_at??=new Date().toISOString() }); save(d) },
+    async replyNotice(nid,reply){ const d=db(), n=d.notices.find(x=>x.id===nid); if(n && !n.reply){ n.reply=reply; n.seen_at??=new Date().toISOString() } save(d); return wait() },
+    watchNotices(rid, cb){ return this.watchMenu(rid, cb) },
 
     async profile(){ const p=db().profiles.find(x=>x.id===uid()); return wait(p?{name:p.name,allergens:p.allergens,traces:p.traces,consent_at:p.consent_at||null}:null) },
     async saveProfile(p){ const d=db(); d.profiles=d.profiles.filter(x=>x.id!==uid()); d.profiles.push({id:uid(),name:p.name,allergens:p.allergens,traces:p.traces,consent_at:p.consent_at||null}); save(d) },
@@ -291,7 +325,7 @@ function demoDB(app){
     async deleteAccount(){
       const d=db(), me=uid(), rids=d.restaurants.filter(r=>r.owner===me).map(r=>r.id);
       d.dishes=d.dishes.filter(x=>!rids.includes(x.restaurant_id));
-      d.log=d.log.filter(x=>!rids.includes(x.restaurant_id));
+      d.log=d.log.filter(x=>!rids.includes(x.restaurant_id)); d.notices=d.notices.filter(x=>!rids.includes(x.restaurant_id));
       d.restaurants=d.restaurants.filter(r=>r.owner!==me);
       d.profiles=d.profiles.filter(x=>x.id!==me);
       d.ratings=d.ratings.filter(x=>x.user_id!==me && !rids.includes(x.restaurant_id));
