@@ -83,3 +83,8 @@ function decodeMenu(s){
 
 /* Marca: un plato visto desde arriba con un tick */
 const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/><path d="M11.5 16.4l3.1 3.1 6-6.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+/* Platos pedidos que chocan con la alergia de quien avisa a cocina, según lo marcado por el restaurante.
+   Las trazas solo cuentan si ha dicho que no las tolera. */
+const dishClash = n => n.dishes.flatMap(d => d.c.length ? [`«${d.n}», que has pedido, lleva ${listNames(d.c)}, que has marcado como alergia.`]
+  : d.t.length && !n.traces ? [`«${d.n}», que has pedido, puede tener trazas de ${listNames(d.t)}, que has marcado como alergia.`] : []);

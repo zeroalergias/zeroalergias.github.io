@@ -17,10 +17,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../comun/config.js?v=18"></script>
-<script src="../comun/alergenos.js?v=18"></script>
-<script src="../comun/valoraciones.js?v=18"></script>
-<script src="../comun/datos.js?v=18"></script>
+<script src="../comun/config.js?v=19"></script>
+<script src="../comun/alergenos.js?v=19"></script>
+<script src="../comun/valoraciones.js?v=19"></script>
+<script src="../comun/datos.js?v=19"></script>
 <style>
 :root{
   --forest:#12352b; --forest-2:#1b4a3c; --forest-3:#2a6150; --mint:#bfe8cf; --lime:#d9f26b;
@@ -389,7 +389,8 @@ a{color:inherit}
 .nst li>i svg{width:18px;height:18px}
 .nst li.on{color:var(--ink)} .nst li.on>i{background:var(--forest);border-color:var(--forest);color:var(--lime)}
 .nrep{margin-top:18px;border-radius:22px;background:var(--forest);color:var(--cream);text-align:center;padding:20px 16px;animation:pop .45s var(--spring)}
-.nrep b{display:block;font-family:var(--serif);font-weight:500;font-size:46px;line-height:1.1;color:var(--lime)}
+.nrep.ojo{background:#fff;color:var(--bad);border:2px solid var(--bad);text-align:left;font-size:17px;font-weight:650;line-height:1.4;overflow-wrap:anywhere} .nrep.ojo p{margin:8px 0 0}
+.nrep b{display:block;font-family:var(--serif);font-weight:500;font-size:46px;line-height:1.1;color:var(--lime)} .nrep.ojo b{font-family:inherit;font-weight:750;font-size:20px;color:inherit}
 @media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none!important;transition:none!important} .meter i{transform:none} }
 </style>
 </head>
@@ -454,7 +455,7 @@ async function boot(){
   if(mm){ try{ scanned=decodeMenu(mm[1]) }catch{ return fatal('Este QR <em>no se lee</em>.','Puede que esté dañado o incompleto. Pide en el restaurante que lo vuelvan a imprimir.') } }
   loading('Un momento…');
   try{
-    const s=await DB.session();
+    const s=await DB.session().catch(e=>{ if(rid || scanned) return null; throw e });   // el menú del QR se enseña igual
     email = s ? s.user.email : null;
     P = s ? await DB.profile() : null;
     if(s && !P && draft.name && draft.allergens.length && draft.consent_at){ const p={name:draft.name.trim(), allergens:draft.allergens, traces:draft.traces, consent_at:draft.consent_at}; await DB.saveProfile(p); P=p; L.del('draft') }
@@ -847,13 +848,13 @@ async function openRate(trial){
    En el móvil solo se guarda qué aviso es de cada restaurante; lo demás se pregunta a la base de datos.
    Enviado ≠ visto ≠ contestado: cada paso se dice solo cuando ha pasado de verdad. */
 const BELL='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4M12 5V3"/></svg>';
-const REPLIES={pulgar:'👍', ok:'OK', recibido:'Recibido'};
+const REPLIES={pulgar:'👍', ok:'OK', recibido:'Recibido', ojo:'⚠️ Ojo con tu plato'};
 let aviso=null, avisoFail=false, avisoT=null;   // aviso enviado al restaurante abierto
 const avisoId = () => rid && L.get('avisos',{})[rid] || null;
 function setAvisoId(r,id){ const a=L.get('avisos',{}); if(id) a[r]=id; else delete a[r]; L.set('avisos',a) }
 const avisoLate = () => aviso && !aviso.reply && Date.now()-new Date(aviso.at)>120000;
 function avisoBtn(){
-  const st = !aviso ? ['forest','Avisar a cocina'] : aviso.reply ? ['forest',`Cocina: ${REPLIES[aviso.reply]}`] : ['wait', avisoLate()?'Cocina no contesta':aviso.seen?'Visto en cocina':'Esperando a cocina'];
+  const st = !aviso ? ['forest','Avisar a cocina'] : aviso.reply ? [aviso.reply==='ojo'?'wait':'forest',`Cocina: ${REPLIES[aviso.reply]}`] : ['wait', avisoLate()?'Cocina no contesta':aviso.seen?'Visto en cocina':'Esperando a cocina'];
   return `<button class="btn ${st[0]}" id="avBtn" onclick="openAviso()">${BELL}<span>${st[1]}</span></button>`;
 }
 /* Pregunta cómo va el aviso, y sigue preguntando hasta que cocina contesta */
@@ -887,11 +888,13 @@ function pedNote({c,t,rev}){
 const openAviso = () => aviso ? avisoStatus() : avisoForm();
 function avisoStatus(){
   const n=aviso, li=(on,ic,t)=>`<li class="${on?'on':''}"><i>${on?CHECK:ic}</i><span>${t}</span></li>`;
+  const ojo=n.reply==='ojo';
   const html=`<div id="nstat" aria-live="polite"><h2>Aviso de la mesa ${n.mesa}</h2>
+    ${ojo?`<div class="nrep ojo"><b>⚠️ Cocina te avisa</b>${dishClash(n).map(x=>`<p>Ojo: ${esc(x)}</p>`).join('')}<p>No lo tomes sin hablar antes con el personal.</p></div>`:''}
     <p class="fine" style="font-size:15px">Alergia a <b>${esc(listNames(n.allergens))}</b>. ${n.traces?'Toleras trazas.':'Sin trazas.'}</p>
     ${n.dishes.length?`<p class="fine" style="font-size:15px">Has pedido:</p><ul class="nlist">${n.dishes.map(d=>`<li>${esc(d.n)}${pedNote(d)}</li>`).join('')}</ul>`:n.pidio?'<div class="tnote"><b>Tu alergia se ha enviado, pero tus platos no.</b> Dile al personal qué has pedido.</div>':''}
     <ul class="nst">${li(true,'1','Enviado')}${li(n.seen,'2',n.seen?'Ha llegado a la pantalla de cocina':'Cocina todavía no lo ha visto')}${li(n.reply,'3',n.reply?'Cocina ha contestado':'Esperando su respuesta')}</ul>
-    ${n.reply?`<div class="nrep">Cocina dice:<b>${REPLIES[n.reply]}</b></div>`:''}
+    ${n.reply&&!ojo?`<div class="nrep">Cocina dice:<b>${REPLIES[n.reply]}</b></div>`:''}
     ${avisoFail&&!n.reply?'<div class="tnote"><b>Sin conexión.</b> No podemos ver si cocina ha contestado. Díselo directamente al personal.</div>':avisoLate()?'<div class="tnote"><b>Cocina no ha contestado.</b> No esperes más: díselo directamente al personal.</div>':''}
     <p class="fine">${n.reply?'Saben que hay una alergia en tu mesa, pero eso no significa que un plato sea apto para ti. ':'Mientras no contesten, no des por hecho que lo saben. '}Confírmalo siempre con el personal antes de pedir.</p>
     <button class="btn forest block" style="margin-top:18px" onclick="closeRate()">Volver al menú</button>

@@ -18,10 +18,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../comun/config.js?v=18"></script>
-<script src="../comun/alergenos.js?v=18"></script>
-<script src="../comun/valoraciones.js?v=18"></script>
-<script src="../comun/datos.js?v=18"></script>
+<script src="../comun/config.js?v=19"></script>
+<script src="../comun/alergenos.js?v=19"></script>
+<script src="../comun/valoraciones.js?v=19"></script>
+<script src="../comun/datos.js?v=19"></script>
 <style>
 :root{
   --paper:#f3eee4; --paper-2:#ebe4d6; --card:#fffdf8; --ink:#221d17; --ink-2:#5c5347; --ink-3:#8f8576;
@@ -374,6 +374,9 @@ h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;let
 .av-ped small{display:block;font-size:14px;font-weight:700;color:#7a5108} .av-ped small.c{color:var(--tomato-ink)}
 .av-re{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
 .av-re button{min-height:56px;border:none;border-radius:15px;background:var(--ink);color:var(--paper);font-weight:700;font-size:17px;padding:6px}
+.av-ojo{display:block;width:100%;margin-top:14px;padding:13px 14px;border:none;border-radius:15px;background:var(--tomato);color:#fff;font-weight:750;font-size:17px;line-height:1.25;text-align:left}
+.av-ojo small{display:block;margin-top:5px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.av-ojo:active{transform:scale(.98)} .av-ojo[disabled]{opacity:.6} .av-ojo+.av-re{margin-top:8px}
 .av-re button.up{font-size:26px}
 .av-re button:active{transform:scale(.96)} .av-re button[disabled]{opacity:.45}
 .av-off{background:var(--ochre-soft);color:#5a3d05;border:1px solid #ead39d;border-radius:14px;padding:11px 14px;font-size:14px;font-weight:600}
@@ -1179,7 +1182,7 @@ function printMesas(){
 
 /* ---------- avisos de alergia que mandan las mesas ----------
    Llegan en directo y, por si falla la conexión en directo, se vuelven a pedir cada 8 segundos. */
-const REPLIES = {pulgar:['👍','Pulgar arriba'], ok:['OK','OK'], recibido:['Recibido','Recibido']};
+const REPLIES = {pulgar:['👍','Pulgar arriba'], ok:['OK','OK'], recibido:['Recibido','Recibido']}, OJO='⚠️ Avisado de que su plato lleva lo suyo';
 let avisos=[], avStop=null, avRid=null, avTimer=null, avBusy=false, avAgain=false, avFails=0, avKnown=new Set(), avBeep=0, audio=null;
 /* El navegador solo deja sonar después de tocar la pantalla una vez */
 addEventListener('pointerdown', ()=>{ try{ audio ??= new (window.AudioContext||window.webkitAudioContext)(); if(audio.state==='suspended') audio.resume() }catch{} });
@@ -1234,7 +1237,8 @@ function paintAvisos(){
   pend.forEach(n=>{
     if(box.querySelector(`[data-id="${n.id}"]`)) return;
     const c=document.createElement('article'); c.className='av-card'; c.dataset.id=n.id;
-    c.innerHTML=`${avBody(n)}<div class="av-re">${Object.entries(REPLIES).map(([k,[t,l]])=>`<button disabled class="${k==='pulgar'?'up':''}" aria-label="Contestar: ${l}" onclick="replyAviso('${n.id}','${k}')">${t}</button>`).join('')}</div>`;
+    const ojo=dishClash(n);
+    c.innerHTML=`${avBody(n)}${ojo.length?`<button disabled class="av-ojo" onclick="replyAviso('${n.id}','ojo')">⚠️ Avisar al cliente<small>${ojo.map(x=>esc('Ojo: '+x)).join('<br>')}</small></button>`:''}<div class="av-re">${Object.entries(REPLIES).map(([k,[t,l]])=>`<button disabled class="${k==='pulgar'?'up':''}" aria-label="Contestar: ${l}" onclick="replyAviso('${n.id}','${k}')">${t}</button>`).join('')}</div>`;
     box.appendChild(c);
     setTimeout(()=>c.querySelectorAll('button').forEach(b=>b.disabled=false), 700);   // que no se conteste sin querer si aparece bajo el dedo
   });
@@ -1258,7 +1262,7 @@ function viewAvisos(){
 }
 function renderAvisos(){
   const el=document.getElementById('avList'); if(!el) return;
-  el.innerHTML = avisos.length ? avisos.map(n=>`<article class="av-row">${avBody(n)}<div class="av-done" ${n.reply?'':'style="color:var(--tomato)"'}>${n.reply?`Contestado: ${REPLIES[n.reply][0]}`:'Sin contestar'}</div></article>`).join('') : '<p class="muted">Todavía no hay avisos.</p>';
+  el.innerHTML = avisos.length ? avisos.map(n=>`<article class="av-row">${avBody(n)}<div class="av-done" ${n.reply?'':'style="color:var(--tomato)"'}>${n.reply==='ojo'?OJO:n.reply?`Contestado: ${REPLIES[n.reply][0]}`:'Sin contestar'}</div></article>`).join('') : '<p class="muted">Todavía no hay avisos.</p>';
 }
 
 /* ---------- ajustes ---------- */

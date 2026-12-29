@@ -311,6 +311,10 @@ alter table public.kitchen_notices add column if not exists dishes jsonb not nul
 drop function if exists public.send_notice(uuid,int,text[],boolean);   -- la de antes, sin platos
 drop function if exists public.notice_status(uuid);
 
+-- 'ojo' = un plato que ha pedido lleva algo de lo que ha marcado (el texto lo compone la app)
+alter table public.kitchen_notices drop constraint if exists kitchen_notices_reply_check;
+alter table public.kitchen_notices add constraint kitchen_notices_reply_check check (reply in ('pulgar','ok','recibido','ojo'));
+
 -- Cliente: enviar un aviso. Con límite, para que nadie pueda inundar una cocina.
 -- Los platos llegan como identificadores y el nombre lo pone la base de datos: nadie puede mandar texto libre.
 create or replace function public.send_notice(rid uuid, mesa int, alg text[], trazas boolean, platos uuid[] default '{}') returns uuid

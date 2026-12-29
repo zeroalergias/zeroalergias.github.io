@@ -45,6 +45,7 @@ function niceError(e){
   if(/aviso_apagado/.test(m)) return new Error('Este restaurante no recibe avisos por la app. Díselo al personal.');
   if(/aviso_mesa/.test(m)) return new Error('Ese número de mesa no existe en este restaurante. Míralo debajo del QR.');
   if(/aviso_limite/.test(m)) return new Error('Hay demasiados avisos seguidos. Díselo directamente al personal.');
+  if(/kitchen_notices_reply_check/.test(m)) return new Error('esta respuesta aún no está activada. Avisa al cliente en su mesa.');   // falta actualizacion-10.sql
   if(/aviso_plato/.test(m)) return new Error('El restaurante ha cambiado el menú. Cierra esto y vuelve a marcar tus platos.');
   if(/aviso_alergenos/.test(m)) return new Error('Marca al menos un alérgeno.');
   return new Error(m);
@@ -85,7 +86,10 @@ function supabaseDB(app){
   const ok = ({data,error}) => { if(error) throw niceError(error); return data };
   return {
     mode:'supabase',
-    async session(){ const {data}=await sb.auth.getSession(); const s=data.session; uid=s?s.user.id:null; return s?{user:{id:s.user.id,email:s.user.email||null,anon:!!s.user.is_anonymous}}:null },
+    /* Sin conexión no se sabe si la sesión vale, pero sigue guardada: se avisa en vez de pedir que entre otra vez */
+    async session(){ const {data,error}=await sb.auth.getSession(); if(error && error.name==='AuthRetryableFetchError') throw niceError({message:'Failed to fetch'});
+      const s=data.session; if(s) try{ navigator.storage?.persist?.().catch(()=>{}) }catch{}   // que el navegador no la borre para hacer sitio
+      uid=s?s.user.id:null; return s?{user:{id:s.user.id,email:s.user.email||null,anon:!!s.user.is_anonymous}}:null },
     /* Probar sin cuenta: usuario anónimo (en Supabase: Authentication → Sign In / Providers → "Allow anonymous sign-ins") */
     async signInAnon(){ const d=ok(await sb.auth.signInAnonymously()); uid=d.user.id; return {id:d.user.id,email:null,anon:true} },
     /* Convertir la cuenta de prueba en una cuenta con correo, sin perder nada */
@@ -100,7 +104,7 @@ function supabaseDB(app){
     async signIn(email,password){ const d=ok(await sb.auth.signInWithPassword({email,password})); uid=d.user.id; return {id:d.user.id,email:d.user.email} },
     hasGoogle(){ return google ??= fetch(MS_CONFIG.SUPABASE_URL+'/auth/v1/settings',{headers:{apikey:MS_CONFIG.SUPABASE_ANON_KEY}}).then(r=>r.json()).then(s=>!!s.external.google).catch(()=>{ google=null; return false }) },
     async signInGoogle(){ ok(await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo: location.origin+location.pathname, queryParams:{prompt:'select_account'}}})) },
-    async signOut(){ await sb.auth.signOut(); uid=null },
+    async signOut(){ await sb.auth.signOut({scope:'local'}); uid=null },   // solo en este aparato: los demás siguen dentro
 
     async myRestaurant(){ return ok(await sb.from('restaurants').select('*').eq('owner',uid).maybeSingle()) },
     async createRestaurant({name,price,kind='dia',sections=null,terms_accepted_at=null}){ return ok(await sb.from('restaurants').insert({owner:uid,name,price,kind,...(sections?{sections}:{}),terms_accepted_at,menu_date:todayISO(),menu_updated_at:new Date().toISOString()}).select().single()) },
