@@ -18,10 +18,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../comun/config.js?v=15"></script>
-<script src="../comun/alergenos.js?v=15"></script>
-<script src="../comun/valoraciones.js?v=15"></script>
-<script src="../comun/datos.js?v=15"></script>
+<script src="../comun/config.js?v=16"></script>
+<script src="../comun/alergenos.js?v=16"></script>
+<script src="../comun/valoraciones.js?v=16"></script>
+<script src="../comun/datos.js?v=16"></script>
 <style>
 :root{
   --paper:#f3eee4; --paper-2:#ebe4d6; --card:#fffdf8; --ink:#221d17; --ink-2:#5c5347; --ink-3:#8f8576;
@@ -352,6 +352,19 @@ h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;let
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .trial{display:block;margin-top:10px;border:1px dashed var(--line-2);background:var(--card);border-radius:12px;padding:9px 13px;font-size:13.5px;color:var(--ink-2);text-align:left}
 .trial b{color:var(--tomato)}
+
+/* ---------- historial de cambios ---------- */
+.h-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.h-bar input{border:1px solid var(--line-2);background:var(--card);border-radius:12px;padding:9px 12px;font:inherit;font-size:16px;color:var(--ink)}
+.h-day{font-family:var(--serif);font-size:22px;line-height:1.2;margin:26px 2px 10px}
+.h-list{display:grid;gap:10px;max-width:640px}
+.h-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.h-card h3{margin:0;font-size:16.5px;line-height:1.3;overflow-wrap:anywhere}
+.h-who{font-size:13px;color:var(--ink-3);overflow-wrap:anywhere}
+.h-card ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:7px;font-size:14.5px;line-height:1.4}
+.h-card li{display:grid;grid-template-columns:44px 1fr;gap:8px}
+.h-card time{color:var(--ink-3);font-variant-numeric:tabular-nums}
+.h-end{margin:11px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.45;color:var(--ink-2)}
 </style>
 </head>
 <body>
@@ -523,8 +536,8 @@ function go(v){
   document.querySelector('#tabs [data-v=menu]').textContent = isCarta() ? 'Mi carta' : 'Menú de hoy';
   document.getElementById('tabs').hidden = !inApp;
   const av=document.getElementById('avatar'); av.hidden=!inApp; if(R) av.textContent=(R.name.trim()[0]||'·').toUpperCase();
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
-  ({cargando:viewLoading, entrar:viewEntrar, tipo:viewTipo, alta:viewAlta, condiciones:viewCondiciones, menu:viewMenu, qr:viewQR, ajustes:viewAjustes})[v]();
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.v===(v==='historial'?'ajustes':v)));
+  ({cargando:viewLoading, entrar:viewEntrar, tipo:viewTipo, alta:viewAlta, condiciones:viewCondiciones, menu:viewMenu, qr:viewQR, ajustes:viewAjustes, historial:viewHistorial})[v]();
   [...app.children].forEach((c,i)=>c.style.setProperty('--i',i));
   app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
   moveInd(); if(inApp) refreshStatus(); else renderDock();
@@ -1102,14 +1115,20 @@ function viewAjustes(){
       <div class="err" id="err" hidden></div>
       <div><button class="btn red" id="upb">Guardar con mi correo</button></div>
     </form>`:''}
+    <div class="panel" id="histPanel" hidden>
+      <div><b>Historial de cambios</b><p class="muted small" style="margin:4px 0 0">Qué se cambió en cada plato, cuándo y desde qué cuenta. Solo lo ves tú, y nadie puede retocarlo desde la app.</p></div>
+      <div><button class="btn" onclick="go('historial')">Ver el historial</button></div>
+    </div>
     <div class="panel">
       <div><b>Tu cuenta</b><p class="muted small" style="margin:4px 0 0">${user.anon?'Cuenta de prueba (sin correo)':esc(user.email)} · ${dishes.length} platos guardados en tu biblioteca${DB.mode==='demo'?' · <b>modo demo</b> (solo en este navegador)':''}.</p></div>
       <div><button class="btn quiet" style="color:var(--tomato);padding-left:0" onclick="logout()">${user.anon?'Salir y borrar la prueba':'Cerrar sesión'}</button></div>
     </div>
     ${user.anon?'':`<div class="panel">
-      <div><b>Borrar mi cuenta</b><p class="muted small" style="margin:4px 0 0">Se borran tu restaurante, todos tus platos y tu correo. El QR dejará de funcionar. No se puede deshacer.</p></div>
+      <div><b>Borrar mi cuenta</b><p class="muted small" style="margin:4px 0 0">Se borran tu restaurante, todos tus platos, el historial de cambios y tu correo. El QR dejará de funcionar. No se puede deshacer.</p></div>
       <div><button class="btn quiet" style="color:var(--tomato);padding-left:0" onclick="deleteAccount()">Borrar mi cuenta y todos mis datos</button></div>
     </div>`}`;
+  /* Si la base de datos aún no tiene el historial (actualizacion-7.sql), no se ofrece */
+  DB.history(R.id,{limit:1}).then(h=>{ const p=document.getElementById('histPanel'); if(h && p) p.hidden=false }).catch(()=>{});
   const up=document.getElementById('up');
   if(up) up.onsubmit=async e=>{
     e.preventDefault(); const b=document.getElementById('upb'), err=document.getElementById('err'); err.hidden=true; b.disabled=true;
@@ -1122,6 +1141,80 @@ function viewAjustes(){
   document.getElementById('cn').oninput=e=>{ const v=e.target.value; if(!v.trim()) return; upd('name',v.trim()); document.querySelector('h1').textContent=v; document.getElementById('avatar').textContent=(v.trim()[0]||'·').toUpperCase() };
   const cp=document.getElementById('cp'); if(cp) cp.oninput=e=>upd('price',e.target.value.trim());
 }
+/* ---------- historial de cambios (solo lectura: lo escribe la base de datos) ---------- */
+let hist={day:null, list:[], more:false};
+const logDay = l => { const d=new Date(l.at); return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10) };
+const logTime = l => new Date(l.at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+const logWho = l => l.by ? esc(l.by) : l.user ? 'Prueba sin cuenta' : 'Fuera de la app';
+const logName = l => esc(l.name.trim()||'Plato sin nombre');
+/* Lo que cambió en una anotación, en frases cortas */
+function logTexts(l){
+  const algs = (ks,w) => ks.length ? `${w}: <b>${esc(listNames(ks))}</b>` : '';
+  if(l.action==='inicio') return ['Así estaba al activar el historial'];
+  if(l.action==='baja') return ['Plato borrado'];
+  if(l.action==='alta') return ['Plato añadido', algs(l.c,'Contiene'), algs(l.t,'Trazas')].filter(Boolean);
+  const o=l.old, st=(x,k)=>x.c.includes(k)?'c':x.t.includes(k)?'t':'';
+  const move=(a,b,w)=>algs(ALG.map(x=>x.k).filter(k=>st(o,k)===a && st(l,k)===b), w);
+  return [
+    o.name!==l.name && `Nombre: antes «${esc(o.name||'sin nombre')}», ahora «${esc(l.name||'sin nombre')}»`,
+    o.on!==l.on && (l.on?'Vuelve a estar publicado':'Deja de estar publicado'),
+    move('','c','Añadido en «Contiene»'), move('','t','Añadido en «Trazas»'),
+    move('c','','Quitado de «Contiene»'), move('t','','Quitado de «Trazas»'),
+    move('t','c','De «Trazas» a «Contiene»'), move('c','t','De «Contiene» a «Trazas»'),
+    o.rev!==l.rev && (l.rev?'Marcado como revisado':'Pasa a «Sin revisar»'),
+  ].filter(Boolean);
+}
+const logEnd = l => `${l.action==='baja'?'Estaba así':'Quedó así'}: ${l.c.length?`contiene ${esc(listNames(l.c))}`:'ningún alérgeno en «Contiene»'}${l.t.length?`; trazas de ${esc(listNames(l.t))}`:''} · ${l.rev?'revisado':'sin revisar'}${l.action==='baja'?'':` · ${l.on?'publicado':'no publicado'}`}`;
+const onlyOff = l => l.action==='cambio' && l.old.on && !l.on && logTexts(l).length===1;
+/* Junta lo seguido del mismo plato en una tarjeta, y los platos que se quitaron a la vez al empezar un día */
+function logGroups(list){
+  const out=[];
+  for(const l of list){
+    const g=out.at(-1), p=g && g.items[0];
+    const same = p && logDay(p)===logDay(l) && p.user===l.user && p.by===l.by;
+    if(same && onlyOff(l) && onlyOff(g.items.at(-1)) && g.items.at(-1).at===l.at && (g.off || g.items.length===1)){ g.off=true; g.items.push(l) }
+    else if(same && !g.off && p.dish===l.dish) g.items.push(l);
+    else out.push({items:[l]});
+  }
+  return out;
+}
+function logCard(g){
+  const l=g.items[0], who=`<div class="h-who">${logWho(l)}</div>`;
+  if(g.off) return `<article class="h-card"><h3>Varios platos quitados a la vez</h3>${who}<ul><li><time>${logTime(l)}</time><span>Dejan de estar publicados ${g.items.length} platos: ${g.items.map(logName).join(', ')}</span></li></ul></article>`;
+  return `<article class="h-card"><h3>${logName(l)}</h3>${who}<ul>${g.items.map(x=>`<li><time>${logTime(x)}</time><span>${logTexts(x).join('<br>')}</span></li>`).join('')}</ul><p class="h-end">${logEnd(l)}</p></article>`;
+}
+function viewHistorial(){
+  hist={day:null, list:[], more:false};
+  app.innerHTML = `
+    <section><button class="btn quiet" style="padding-left:0" onclick="go('ajustes')">← Ajustes</button><div class="kicker">Solo lo ves tú</div><h1>Historial <em>de cambios</em></h1>
+      <p class="muted small" style="max-width:640px;margin:10px 0 0">Cada cambio en el nombre, los alérgenos, la revisión o la publicación de un plato queda apuntado con su hora y la cuenta que lo hizo. Si varias personas usan la misma cuenta, aquí no se distinguen.</p></section>
+    <div class="h-bar"><label for="hday">Ver un día</label><input type="date" id="hday" max="${todayISO()}"><button class="btn sm" id="hall" hidden>Ver todos los días</button></div>
+    <div id="hlist"></div>`;
+  const inp=document.getElementById('hday'), all=document.getElementById('hall');
+  const pick=day=>{ hist={day, list:[], more:false}; all.hidden=!day; loadHist() };
+  inp.onchange=()=>pick(inp.value||null);
+  all.onclick=()=>{ inp.value=''; pick(null) };
+  loadHist();
+}
+async function loadHist(){
+  const h=hist, box=()=>document.getElementById('hlist'), b=document.getElementById('hmore');
+  if(b) b.disabled=true; else box().innerHTML='<div class="loading" style="min-height:30vh"><span class="spinner"></span></div>';
+  let r;
+  try{ r=await DB.history(R.id,{day:h.day, before:h.list.length?h.list.at(-1).id:null}) }
+  catch(e){
+    if(hist!==h || !box()) return;
+    if(b) b.disabled=false; else box().innerHTML='<div class="loading" style="min-height:30vh">No se ha podido cargar el historial.<button class="btn" onclick="loadHist()">Reintentar</button></div>';
+    return toast(e.message);
+  }
+  if(hist!==h || !box()) return;   // mientras cargaba, ha cambiado de día o de pantalla
+  if(!r) return box().innerHTML='<p class="muted" style="margin-top:22px">El historial todavía no está activado.</p>';
+  h.list.push(...r.list); h.more=r.more;
+  let day='';
+  box().innerHTML = h.list.length ? logGroups(h.list).map(g=>{ const d=logDay(g.items[0]), hd=d!==day?`${day?'</div>':''}<h2 class="h-day">${esc(fmtDate(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</h2><div class="h-list">`:''; day=d; return hd+logCard(g) }).join('')+'</div>'
+      + (h.more?'<button class="btn" id="hmore" style="margin-top:16px" onclick="loadHist()">Ver más antiguos</button>':'')
+    : `<p class="muted" style="margin-top:22px">${h.day?'Ese día no se cambió ningún plato.':'Todavía no hay cambios.'}</p>`;
+}
+
 /* Cambiar entre menú del día y carta fija. Los platos que se enseñan ahora siguen igual:
    al pasar a carta, forman la carta; al pasar a menú del día, son el menú de hoy. */
 async function setKind(k){
@@ -1140,7 +1233,7 @@ async function logout(){
   user=null; R=null; dishes=[]; authMode='login'; go('entrar');
 }
 async function deleteAccount(){
-  const w=prompt(`Se borrarán «${R.name}», sus ${dishes.length} platos y tu cuenta (${user.email}). El QR dejará de funcionar y no se puede deshacer.
+  const w=prompt(`Se borrarán «${R.name}», sus ${dishes.length} platos, el historial de cambios y tu cuenta (${user.email}). El QR dejará de funcionar y no se puede deshacer.
 
 Para confirmarlo, escribe BORRAR:`);
   if(w===null) return;
