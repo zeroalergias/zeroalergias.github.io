@@ -2,6 +2,7 @@
 -- ZeroAlergias · actualización 8 (mesas y avisos de alergia a cocina)
 -- Supabase → SQL Editor → New query → pega esto → Run. Se puede ejecutar más de una vez.
 -- No cambia restaurantes, platos, cuentas ni notas: solo añade las mesas y los avisos.
+-- Después ejecuta la 9. Si ya has ejecutado la 9, no vuelvas a ejecutar esta.
 -- ==========================================================================
 -- tables: cuántas mesas tiene el local (vacío = no usa los avisos a cocina)
 alter table public.restaurants add column if not exists tables smallint check (tables between 1 and 200);

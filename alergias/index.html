@@ -17,10 +17,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../comun/config.js?v=17"></script>
-<script src="../comun/alergenos.js?v=17"></script>
-<script src="../comun/valoraciones.js?v=17"></script>
-<script src="../comun/datos.js?v=17"></script>
+<script src="../comun/config.js?v=18"></script>
+<script src="../comun/alergenos.js?v=18"></script>
+<script src="../comun/valoraciones.js?v=18"></script>
+<script src="../comun/datos.js?v=18"></script>
 <style>
 :root{
   --forest:#12352b; --forest-2:#1b4a3c; --forest-3:#2a6150; --mint:#bfe8cf; --lime:#d9f26b;
@@ -376,6 +376,13 @@ a{color:inherit}
 .nchk{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:13px 14px;border-radius:16px;background:var(--card);border:1.5px solid var(--line-2);font-size:14px;line-height:1.45;cursor:pointer}
 .nchk input{width:21px;height:21px;flex:none;margin-top:1px;accent-color:var(--forest)}
 .nchk.shake{animation:shake .4s}
+.nped{border:1.5px solid var(--line-2);border-radius:16px;background:var(--card);margin-top:8px;overflow:hidden}
+.nped summary{padding:13px 15px;font-weight:650;cursor:pointer} .nped summary span{font-weight:500;color:var(--forest-3);font-size:13.5px;margin-left:6px}
+.nped label{display:flex;gap:12px;align-items:flex-start;padding:11px 15px;border-top:1px solid var(--line);cursor:pointer;line-height:1.35}
+.nped input{width:21px;height:21px;flex:none;margin-top:1px;accent-color:var(--forest)}
+.nped label span{overflow-wrap:anywhere} .nped small,.nlist small{display:block;font-size:13px;font-weight:600;color:var(--ink-2)}
+.nped small.bad,.nlist small.bad{color:var(--bad)} .nped small.warn,.nlist small.warn{color:#8a5a06}
+.nlist{margin:8px 0 0;padding:0;list-style:none;font-size:15px} .nlist li{padding:7px 0;border-top:1px solid var(--line);font-weight:600;overflow-wrap:anywhere}
 .nst{display:grid;gap:12px;margin:20px 0 0;padding:0;list-style:none}
 .nst li{display:flex;gap:13px;align-items:center;color:var(--ink-3);font-weight:600}
 .nst li>i{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;border:2px solid var(--line-2);font-style:normal}
@@ -396,7 +403,7 @@ const TERMS_URL = new URL('../condiciones/', location.href).href;
 const L = store('msa.');                 // solo para cosas locales: borrador y últimos menús
 const root = document.getElementById('root');
 let P=null, email=null;                  // perfil del usuario conectado
-let rid=null, scanned=null, unwatch=null, mesaQR=null;   // mesaQR: número de mesa que trae el QR
+let rid=null, scanned=null, unwatch=null, mesaQR=null;   // mesaQR: mesa ya sabida (la del último aviso o, si el enlace trae &mesa=N, esa)
 let draft = L.get('draft', {name:'', allergens:[], traces:false}), step=0;
 let filter='mine';
 let own=false;   // el restaurante abierto es de esta misma cuenta
@@ -856,7 +863,7 @@ async function checkAviso(){
   const was=aviso && aviso.id===id ? aviso : null;
   try{
     const n=await DB.noticeStatus(id); if(r!==rid || id!==avisoId()) return;
-    avisoFail=false; aviso=n;
+    avisoFail=false; if(n && aviso && aviso.id===id) n.pidio=aviso.pidio; aviso=n;
     if(!n) setAvisoId(r,null);
     paintAviso();
     if(n && n.reply && was && !was.reply){
@@ -872,11 +879,17 @@ function paintAviso(){
   const b=document.getElementById('avBtn'); if(b) b.outerHTML=avisoBtn();
   if(document.getElementById('nstat')) aviso ? avisoStatus() : closeRate();
 }
+/* Lo que hay que mirar de un plato pedido, según lo que ha marcado el restaurante. c y t: solo los alérgenos de quien avisa */
+function pedNote({c,t,rev}){
+  const l=[]; if(c.length) l.push(['bad',`Lleva ${listNames(c)}, según el restaurante`]); if(t.length) l.push(['warn',`Puede tener trazas de ${listNames(t)}`]); if(!rev) l.push(['warn','Sin revisar: pregunta']);
+  return l.map(([k,x])=>`<small class="${k}">${esc(x)}</small>`).join('');
+}
 const openAviso = () => aviso ? avisoStatus() : avisoForm();
 function avisoStatus(){
   const n=aviso, li=(on,ic,t)=>`<li class="${on?'on':''}"><i>${on?CHECK:ic}</i><span>${t}</span></li>`;
   const html=`<div id="nstat" aria-live="polite"><h2>Aviso de la mesa ${n.mesa}</h2>
     <p class="fine" style="font-size:15px">Alergia a <b>${esc(listNames(n.allergens))}</b>. ${n.traces?'Toleras trazas.':'Sin trazas.'}</p>
+    ${n.dishes.length?`<p class="fine" style="font-size:15px">Has pedido:</p><ul class="nlist">${n.dishes.map(d=>`<li>${esc(d.n)}${pedNote(d)}</li>`).join('')}</ul>`:n.pidio?'<div class="tnote"><b>Tu alergia se ha enviado, pero tus platos no.</b> Dile al personal qué has pedido.</div>':''}
     <ul class="nst">${li(true,'1','Enviado')}${li(n.seen,'2',n.seen?'Ha llegado a la pantalla de cocina':'Cocina todavía no lo ha visto')}${li(n.reply,'3',n.reply?'Cocina ha contestado':'Esperando su respuesta')}</ul>
     ${n.reply?`<div class="nrep">Cocina dice:<b>${REPLIES[n.reply]}</b></div>`:''}
     ${avisoFail&&!n.reply?'<div class="tnote"><b>Sin conexión.</b> No podemos ver si cocina ha contestado. Díselo directamente al personal.</div>':avisoLate()?'<div class="tnote"><b>Cocina no ha contestado.</b> No esperes más: díselo directamente al personal.</div>':''}
@@ -895,34 +908,45 @@ function avisoStatus(){
   };
 }
 function avisoForm(){
-  const m=scanned, sel=new Set(P?P.allergens:draft.allergens);
+  const m=scanned, sel=new Set(P?P.allergens:draft.allergens), ped=new Set(), ds=m.dishes.filter(d=>d.id && d.name.trim());
+  const mio=l=>l.filter(k=>sel.has(k)), note=d=>pedNote({c:mio(d.c), t:mio(d.t).filter(k=>!d.c.includes(k)), rev:d.rev});
+  const secs=sectionsFor(m.kind, m.sections, ds).map(([c,l])=>[l, ds.filter(d=>d.course===c)]).filter(x=>x[1].length);
   const e=rateSheet(`<div id="nform"><h2>Avisa a cocina de tu alergia</h2><p class="fine" style="font-size:15px">${esc(m.name)} lo verá en la pantalla de cocina y podrá contestarte.</p>
     <form novalidate>
-    <div class="mesa"><label for="nmesa">Mesa</label><input id="nmesa" type="number" inputmode="numeric" min="1" max="${m.tables}" value="${mesaQR||''}"><span>${mesaQR?'Es la de tu QR. Compruébala.':'Mira el número debajo del QR de tu mesa.'}</span></div>
+    <div class="mesa"><label for="nmesa">Mesa</label><input id="nmesa" type="number" inputmode="numeric" min="1" max="${m.tables}" value="${mesaQR||''}"><span>${mesaQR?'Comprueba que es tu mesa.':'Mira el número debajo del QR de tu mesa.'}</span></div>
     <p class="q">Soy alérgico o alérgica a</p>
     <div class="light"><div class="atiles" id="ntiles">${ALG.map(a=>tileA(a,[...sel]).replace('<button','<button type="button"')).join('')}</div></div>
     <p class="fine">Si tu alergia no está aquí, díselo directamente al personal.</p>
-    <label class="nchk"><input type="checkbox" id="ntr" ${P&&P.traces?'checked':''}><span><b>Tolero trazas.</b> Si no lo marcas, cocina verá que tampoco puedes tomar trazas.</span></label>
-    <label class="nchk" id="ncl"><input type="checkbox" id="nok"><span>Doy mi permiso para enviar a este restaurante mi mesa y mis alergias, que son un dato de salud. No se envía mi nombre, y a las 24 horas dejan de verse. <a href="${TERMS_URL}#privacidad" target="_blank" rel="noopener">Privacidad</a></span></label>
+    ${ds.length?`<p class="q">He pedido <span>Si aún no has pedido, déjalo en blanco</span></p>
+    <div id="nped">${secs.map(([l,x])=>`<details class="nped" ${ds.length<=12?'open':''}><summary>${esc(l)}<span></span></summary>${x.map(d=>`<label><input type="checkbox" value="${esc(d.id)}"><span>${esc(d.name)}<em style="font-style:normal"></em></span></label>`).join('')}</details>`).join('')}</div>`:''}
+    <label class="nchk" style="margin-top:20px"><input type="checkbox" id="ntr" ${P&&P.traces?'checked':''}><span><b>Tolero trazas.</b> Si no lo marcas, cocina verá que tampoco puedes tomar trazas.</span></label>
+    <label class="nchk" id="ncl"><input type="checkbox" id="nok"><span>Doy mi permiso para enviar a este restaurante mi mesa, lo que he pedido y mis alergias, que son un dato de salud. No se envía mi nombre, y a las 24 horas dejan de verse. <a href="${TERMS_URL}#privacidad" target="_blank" rel="noopener">Privacidad</a></span></label>
     <p class="ferr" role="alert" hidden></p>
     <button class="btn forest block" id="ngo" style="margin-top:18px">${BELL}Enviar a cocina</button></form></div>`,'Avisar a cocina');
   const er=e.querySelector('.ferr'), go=document.getElementById('ngo'), fail=t=>{ er.textContent=t; er.hidden=false; er.scrollIntoView({block:'nearest'}) };
+  const box=document.getElementById('nped');
+  const paintPed=()=>{ if(box) box.querySelectorAll('details').forEach(t=>{ let k=0; t.querySelectorAll('input').forEach(i=>{ if(i.checked) k++; i.parentElement.querySelector('em').innerHTML=note(ds.find(d=>d.id===i.value)) }); t.querySelector('summary span').textContent=k?`${k} ${k===1?'marcado':'marcados'}`:'' }) };
+  if(box) box.onchange=ev=>{ ev.target.checked?ped.add(ev.target.value):ped.delete(ev.target.value); paintPed() };
+  paintPed();
   document.getElementById('ntiles').onclick=ev=>{
     const b=ev.target.closest('.at'); if(!b) return; const k=b.dataset.k, on=!sel.has(k);
-    on?sel.add(k):sel.delete(k); b.classList.toggle('sel',on); b.setAttribute('aria-pressed',on); b.querySelector('.ck').innerHTML=on?SMALLCK:'';
+    on?sel.add(k):sel.delete(k); b.classList.toggle('sel',on); b.setAttribute('aria-pressed',on); b.querySelector('.ck').innerHTML=on?SMALLCK:''; paintPed();
   };
   e.querySelector('form').onsubmit=async ev=>{
     ev.preventDefault(); er.hidden=true;
     const mesa=Number(document.getElementById('nmesa').value), r=rid;
-    if(!Number.isInteger(mesa) || mesa<1 || mesa>m.tables) return fail(`Escribe tu número de mesa, del 1 al ${m.tables}.`);
+    if(!Number.isInteger(mesa) || mesa<1 || mesa>m.tables) { const i=document.getElementById('nmesa'), h=i.nextElementSibling; h.textContent=`Escribe tu número de mesa, del 1 al ${m.tables}. Está debajo del QR.`; h.setAttribute('role','alert'); h.style.cssText='color:var(--bad);font-weight:650'; i.focus({preventScroll:true}); return i.scrollIntoView({block:'center'}) }
     if(!sel.size) return fail('Marca al menos un alérgeno.');
     if(!document.getElementById('nok').checked){ const l=document.getElementById('ncl'); l.classList.remove('shake'); void l.offsetWidth; l.classList.add('shake'); return fail('Marca la casilla del permiso para poder enviarlo.') }
     go.disabled=true; go.innerHTML='<span class="spinner sm"></span>Enviando…';
     try{
-      const a={mesa, allergens:ALG.map(x=>x.k).filter(k=>sel.has(k)), traces:document.getElementById('ntr').checked};
+      const a={mesa, allergens:ALG.map(x=>x.k).filter(k=>sel.has(k)), traces:document.getElementById('ntr').checked, platos:[...ped]};
       const id=await DB.sendNotice(r,a);
       setAvisoId(r,id); if(r!==rid) return;
-      aviso={id, ...a, at:nowISO(), seen:null, reply:null}; avisoFail=false; mesaQR=mesa;
+      const pide=ds.filter(d=>ped.has(d.id)).map(d=>({n:d.name, c:mio(d.c), t:mio(d.t).filter(k=>!d.c.includes(k)), rev:d.rev}));
+      // se enseña lo que de verdad ha guardado la base de datos; si no contesta, lo que se acaba de enviar
+      aviso=await DB.noticeStatus(id).catch(()=>null) || {id, ...a, dishes:pide, at:nowISO(), seen:null, reply:null}; if(r!==rid) return;
+      aviso.pidio=pide.length>0;   // si marcó platos y la base de datos no los tiene, se le dice avisoFail=false; mesaQR=mesa;
       if(document.getElementById('nform')) avisoStatus(); paintAviso(); clearTimeout(avisoT); avisoT=setTimeout(checkAviso,1500);
     }catch(x){ go.disabled=false; go.innerHTML=BELL+'Enviar a cocina'; fail('No se ha enviado. '+x.message) }
   };

@@ -268,7 +268,7 @@ from public.dishes d
 where not exists (select 1 from public.dish_log l where l.dish_id = d.id);
 
 -- ==========================================================================
--- Mesas y avisos de alergia a cocina (versión 8)
+-- Mesas y avisos de alergia a cocina (versiones 8 y 9)
 -- ==========================================================================
 -- tables: cuántas mesas tiene el local (vacío = no usa los avisos a cocina)
 alter table public.restaurants add column if not exists tables smallint check (tables between 1 and 200);
@@ -305,10 +305,17 @@ language sql security definer set search_path = '' as $$
   delete from public.kitchen_notices where created_at < now() - interval '24 hours';
 $$;
 
+-- dishes: lo que dice haber pedido, tal como estaba marcado al enviarlo:
+-- [{"n":"Merluza","c":[suyos que contiene],"t":[suyos en trazas],"rev":revisado}]
+alter table public.kitchen_notices add column if not exists dishes jsonb not null default '[]';
+drop function if exists public.send_notice(uuid,int,text[],boolean);   -- la de antes, sin platos
+drop function if exists public.notice_status(uuid);
+
 -- Cliente: enviar un aviso. Con límite, para que nadie pueda inundar una cocina.
-create or replace function public.send_notice(rid uuid, mesa int, alg text[], trazas boolean) returns uuid
+-- Los platos llegan como identificadores y el nombre lo pone la base de datos: nadie puede mandar texto libre.
+create or replace function public.send_notice(rid uuid, mesa int, alg text[], trazas boolean, platos uuid[] default '{}') returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare n int; nid uuid; a text[];
+declare n int; nid uuid; a text[]; p uuid[]; ped jsonb;
 begin
   perform public.purge_notices();
   select r.tables into n from public.restaurants r where r.id = rid;
@@ -319,16 +326,24 @@ begin
   if (select count(*) from public.kitchen_notices k where k.restaurant_id = rid and k.created_at > now() - interval '10 minutes') >= 60
   or (select count(*) from public.kitchen_notices k where k.restaurant_id = rid and k.table_no = mesa and k.created_at > now() - interval '10 minutes') >= 10
   then raise exception 'aviso_limite'; end if;
-  insert into public.kitchen_notices (restaurant_id, table_no, allergens, traces)
-  values (rid, mesa, a, coalesce(trazas, false)) returning id into nid;
+  select coalesce(array_agg(distinct x), '{}') into p from unnest(platos) x;
+  if cardinality(p) > 30 then raise exception 'aviso_plato'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object('n', d.name, 'rev', d.reviewed,
+      'c', (select coalesce(jsonb_agg(x), '[]'::jsonb) from unnest(d.contains) x where x = any (a)),
+      't', (select coalesce(jsonb_agg(x), '[]'::jsonb) from unnest(d.traces) x where x = any (a) and x <> all (d.contains))
+    ) order by d.position, d.created_at), '[]'::jsonb) into ped
+  from public.dishes d where d.id = any (p) and d.restaurant_id = rid and d.on_today;
+  if jsonb_array_length(ped) <> cardinality(p) then raise exception 'aviso_plato'; end if;   -- han quitado alguno del menú
+  insert into public.kitchen_notices (restaurant_id, table_no, allergens, traces, dishes)
+  values (rid, mesa, a, coalesce(trazas, false), ped) returning id into nid;
   return nid;
 end $$;
 
 -- Cliente: cómo va su aviso, y retirarlo
 create or replace function public.notice_status(nid uuid)
-returns table (table_no smallint, allergens text[], traces boolean, created_at timestamptz, seen_at timestamptz, reply text)
+returns table (table_no smallint, allergens text[], traces boolean, created_at timestamptz, seen_at timestamptz, reply text, dishes jsonb)
 language sql stable security definer set search_path = '' as $$
-  select k.table_no, k.allergens, k.traces, k.created_at, k.seen_at, k.reply
+  select k.table_no, k.allergens, k.traces, k.created_at, k.seen_at, k.reply, k.dishes
   from public.kitchen_notices k where k.id = nid and k.created_at > now() - interval '24 hours';
 $$;
 create or replace function public.withdraw_notice(nid uuid) returns void
@@ -357,9 +372,9 @@ language sql security definer set search_path = '' as $$
 $$;
 
 revoke all on function public.purge_notices() from public, anon, authenticated;
-revoke all on function public.send_notice(uuid,int,text[],boolean), public.notice_status(uuid), public.withdraw_notice(uuid),
+revoke all on function public.send_notice(uuid,int,text[],boolean,uuid[]), public.notice_status(uuid), public.withdraw_notice(uuid),
   public.my_notices(), public.notices_seen(uuid[]), public.reply_notice(uuid,text) from public, anon, authenticated;
-grant execute on function public.send_notice(uuid,int,text[],boolean), public.notice_status(uuid), public.withdraw_notice(uuid) to anon, authenticated;
+grant execute on function public.send_notice(uuid,int,text[],boolean,uuid[]), public.notice_status(uuid), public.withdraw_notice(uuid) to anon, authenticated;
 grant execute on function public.my_notices(), public.notices_seen(uuid[]), public.reply_notice(uuid,text) to authenticated;
 
 -- Tiempo real: a cocina le llegan al momento

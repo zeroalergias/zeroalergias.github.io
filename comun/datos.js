@@ -45,6 +45,7 @@ function niceError(e){
   if(/aviso_apagado/.test(m)) return new Error('Este restaurante no recibe avisos por la app. Díselo al personal.');
   if(/aviso_mesa/.test(m)) return new Error('Ese número de mesa no existe en este restaurante. Míralo debajo del QR.');
   if(/aviso_limite/.test(m)) return new Error('Hay demasiados avisos seguidos. Díselo directamente al personal.');
+  if(/aviso_plato/.test(m)) return new Error('El restaurante ha cambiado el menú. Cierra esto y vuelve a marcar tus platos.');
   if(/aviso_alergenos/.test(m)) return new Error('Marca al menos un alérgeno.');
   return new Error(m);
 }
@@ -68,7 +69,7 @@ const LOG_PAGE=100;
 const dayRange = day => { const a=new Date(day+'T00:00'), b=new Date(a); b.setDate(b.getDate()+1); return [a.toISOString(), b.toISOString()] };
 
 /* Aviso de alergia de una mesa a cocina */
-const rowToNotice = r => ({id:r.id, mesa:r.table_no, allergens:r.allergens||[], traces:!!r.traces, at:r.created_at, seen:r.seen_at||null, reply:r.reply||null});
+const rowToNotice = r => ({id:r.id, mesa:r.table_no, allergens:r.allergens||[], traces:!!r.traces, at:r.created_at, seen:r.seen_at||null, reply:r.reply||null, dishes:r.dishes||[]});   // dishes: [{n, c, t, rev}], c y t solo con los alérgenos de quien avisa
 
 function createDB(app){
   const hasCfg = typeof MS_CONFIG!=='undefined' && MS_CONFIG.SUPABASE_URL && MS_CONFIG.SUPABASE_ANON_KEY;
@@ -151,7 +152,11 @@ function supabaseDB(app){
 
     /* ---- avisos de alergia a cocina (supabase/actualizacion-8.sql) ----
        Cliente: enviar, mirar cómo va (null = ya no existe) y retirar. */
-    async sendNotice(rid,{mesa,allergens,traces}){ return ok(await sb.rpc('send_notice',{rid, mesa, alg:allergens, trazas:traces})) },
+    async sendNotice(rid,{mesa,allergens,traces,platos}){
+      const a={rid, mesa, alg:allergens, trazas:traces}, r=await sb.rpc('send_notice', platos.length?{...a,platos}:a);
+      if(r.error && r.error.code==='PGRST202' && platos.length) return ok(await sb.rpc('send_notice',a));   // falta actualizacion-9.sql: que al menos llegue la alergia
+      return ok(r);
+    },
     async noticeStatus(id){ const r=ok(await sb.rpc('notice_status',{nid:id}))[0]; return r ? rowToNotice({...r,id}) : null },
     async withdrawNotice(id){ ok(await sb.rpc('withdraw_notice',{nid:id})) },
     /* Cocina */
@@ -285,10 +290,12 @@ function demoDB(app){
     },
     watchMenu(rid, cb){ const h=e=>{ if(e.key===KEY) cb() }; addEventListener('storage',h); return ()=>removeEventListener('storage',h) },
 
-    async sendNotice(rid,{mesa,allergens,traces}){
+    async sendNotice(rid,{mesa,allergens,traces,platos}){
       const d=db(), r=d.restaurants.find(x=>x.id===rid), bad=m=>{ throw niceError({message:m}) };
       if(!r?.tables) bad('aviso_apagado'); if(!(mesa>=1 && mesa<=r.tables)) bad('aviso_mesa'); if(!allergens.length) bad('aviso_alergenos');
-      const n={id:id(), restaurant_id:rid, table_no:mesa, allergens, traces, created_at:new Date().toISOString(), seen_at:null, reply:null};
+      const ds=d.dishes.filter(x=>x.restaurant_id===rid && x.on_today && platos.includes(x.id)).sort((a,b)=>a.position-b.position); if(ds.length!==platos.length) bad('aviso_plato');
+      const mio=l=>l.filter(k=>allergens.includes(k)), dishes=ds.map(x=>({n:x.name, c:mio(x.contains), t:mio(x.traces).filter(k=>!x.contains.includes(k)), rev:x.reviewed}));
+      const n={id:id(), restaurant_id:rid, table_no:mesa, allergens, traces, dishes, created_at:new Date().toISOString(), seen_at:null, reply:null};
       d.notices.push(n); save(d); return wait(n.id);
     },
     async noticeStatus(nid){ const n=db().notices.find(x=>x.id===nid); return wait(n?rowToNotice(n):null) },

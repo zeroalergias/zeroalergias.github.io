@@ -18,10 +18,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../comun/config.js?v=17"></script>
-<script src="../comun/alergenos.js?v=17"></script>
-<script src="../comun/valoraciones.js?v=17"></script>
-<script src="../comun/datos.js?v=17"></script>
+<script src="../comun/config.js?v=18"></script>
+<script src="../comun/alergenos.js?v=18"></script>
+<script src="../comun/valoraciones.js?v=18"></script>
+<script src="../comun/datos.js?v=18"></script>
 <style>
 :root{
   --paper:#f3eee4; --paper-2:#ebe4d6; --card:#fffdf8; --ink:#221d17; --ink-2:#5c5347; --ink-3:#8f8576;
@@ -369,6 +369,9 @@ h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;let
 .av-al span{display:inline-flex;align-items:center;gap:6px;background:var(--tomato);color:#fff;border-radius:11px;padding:7px 12px 7px 9px;font-weight:700;font-size:16.5px}
 .av-tr{font-size:14.5px;font-weight:600;color:var(--tomato-ink)}
 .av-tr.ok{color:var(--ink-2)}
+.av-ped{margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--line);list-style:none;font-size:16px;line-height:1.35}
+.av-ped li{padding:4px 0;font-weight:650;overflow-wrap:anywhere} .av-ped li.h{font-size:13px;font-weight:600;color:var(--ink-2)}
+.av-ped small{display:block;font-size:14px;font-weight:700;color:#7a5108} .av-ped small.c{color:var(--tomato-ink)}
 .av-re{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
 .av-re button{min-height:56px;border:none;border-radius:15px;background:var(--ink);color:var(--paper);font-weight:700;font-size:17px;padding:6px}
 .av-re button.up{font-size:26px}
@@ -1141,17 +1144,17 @@ function viewQR(){
 }
 
 /* ---------- un QR numerado por mesa ----------
-   Todos abren el mismo menú; cada uno lleva además su número, para que el cliente no tenga que escribirlo. */
+   El QR es el mismo en todas (y el mismo del cartel): solo cambia el número impreso debajo, que el cliente escribe al avisar. */
 const MAX_MESAS=200;
 function mesaCard(n){
-  const q=qrcode(0,'M'); q.addData(clientUrl()+'&mesa='+n); q.make();
-  return `<div class="tq"><i>${esc(R.name)}</i>${q.createSvgTag({cellSize:4, margin:0, scalable:true})}<b>Mesa ${n}</b><span>¿Tienes alergias? Escanea, avisa a cocina y díselo también a nuestro personal.</span></div>`;
+  const q=qrcode(0,'M'); q.addData(clientUrl()); q.make();
+  return `<div class="tq"><i>${esc(R.name)}</i>${q.createSvgTag({cellSize:4, margin:0, scalable:true})}<b>Mesa ${n}</b><span>¿Tienes alergias? Escanea y avisa a cocina: estás en la mesa ${n}. Díselo también a nuestro personal.</span></div>`;
 }
 function renderMesas(){
   const el=document.getElementById('mesas'); if(!el) return;
   const n=R.tables||0, show=Math.min(n,4);
   el.innerHTML = `<h2>Un QR para cada mesa</h2>
-    <p class="muted" style="max-width:620px;margin:8px 0 16px">Todos abren el mismo menú, pero cada uno lleva su número debajo. El cliente con alergia puede avisar a cocina desde su mesa, y tú le contestas con un toque en <b>Avisos</b>.</p>
+    <p class="muted" style="max-width:620px;margin:8px 0 16px">Es el mismo QR en todas, con el número de cada mesa debajo. El cliente con alergia avisa a cocina, escribe ese número y marca lo que ha pedido, y tú le contestas con un toque en <b>Avisos</b>.</p>
     <form class="field" onsubmit="event.preventDefault(); saveMesas(this.nm.value)"><label for="nmesas">¿Cuántas mesas tienes?</label>
       <div class="sh-row"><input id="nmesas" name="nm" type="number" inputmode="numeric" min="0" max="${MAX_MESAS}" value="${n||''}" placeholder="15"><button class="btn dark">Guardar</button></div></form>
     ${!n?'':!window.qrcode?'<p class="muted">Sin conexión para generar los QR.</p>':`<div class="tq-grid">${Array.from({length:show},(_,i)=>mesaCard(i+1)).join('')}</div>
@@ -1219,7 +1222,8 @@ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) loadAvi
 const avTime = n => new Date(n.at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 const avBody = n => `<div class="av-hd"><b>Mesa ${n.mesa}</b><time>${avTime(n)}</time></div>
   <div class="av-al">${n.allergens.map(k=>`<span>${icon(k)}${esc(ALG_BY[k].n)}</span>`).join('')}</div>
-  <div class="av-tr ${n.traces?'ok':''}">${n.traces?'Dice que tolera trazas':'Tampoco puede tomar trazas'}</div>`;
+  <div class="av-tr ${n.traces?'ok':''}">${n.traces?'Dice que tolera trazas':'Tampoco puede tomar trazas'}</div>
+  <ul class="av-ped"><li class="h">${n.dishes.length?'Ha pedido:':'No ha dicho qué ha pedido. Pregúntale.'}</li>${n.dishes.map(d=>`<li>${esc(d.n)}${d.c.length?`<small class="c">⚠️ Lo tienes marcado con ${esc(listNames(d.c))}</small>`:''}${d.t.length?`<small>Trazas de ${esc(listNames(d.t))}</small>`:''}${d.rev?'':'<small>Sin revisar: compruébalo</small>'}</li>`).join('')}</ul>`;
 function paintAvisos(){
   const box=document.getElementById('alerts'), pend=avisos.filter(n=>!n.reply).sort((a,b)=>a.at<b.at?-1:1);
   document.getElementById('avN').className=pend.length?'av-n':''; document.getElementById('avN').textContent=pend.length||'';
@@ -1248,7 +1252,7 @@ async function replyAviso(id,k){
 function viewAvisos(){
   if(!R.tables) return go('qr');
   app.innerHTML=`<section><div class="kicker">Últimas 24 horas</div><h1>Avisos <em>de las mesas</em></h1>
-    <p class="muted small" style="max-width:620px;margin:10px 0 0">Aquí llegan las alergias que te mandan los clientes desde su mesa. Ten esta app abierta y toca la pantalla una vez al empezar, para que pueda sonar. Contestar solo le dice al cliente que lo sabéis: antes de servirle, comprobad sus platos. A las 24 horas dejan de verse.</p></section>
+    <p class="muted small" style="max-width:620px;margin:10px 0 0">Aquí llegan las alergias que te mandan los clientes desde su mesa y lo que han pedido. Ten esta app abierta y toca la pantalla una vez al empezar, para que pueda sonar. Contestar solo le dice al cliente que lo sabéis: antes de servirle, comprobad sus platos. A las 24 horas dejan de verse.</p></section>
     <div class="h-list" id="avList" style="margin-top:22px"></div>`;
   renderAvisos();
 }

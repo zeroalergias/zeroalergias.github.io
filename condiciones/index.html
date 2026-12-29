@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
-<script src="../comun/config.js?v=17"></script>
+<script src="../comun/config.js?v=18"></script>
 <style>
 :root{--cream:#f5f1e8;--card:#fffdf8;--ink:#17201c;--ink-2:#4d5853;--ink-3:#86908b;--line:#e3ded2;--tomato:#c4442a;--serif:'Fraunces',Georgia,serif;--sans:'Instrument Sans',system-ui,sans-serif}
 *{box-sizing:border-box}
@@ -80,7 +80,7 @@ p,li{color:var(--ink-2)} ul{padding-left:20px} li{margin:4px 0}
 
     <p>La app guarda un <b>historial de cambios</b> de cada plato (nombre, alérgenos, trazas, si está revisado y si está publicado) con la fecha, la hora y la cuenta que hizo el cambio. Solo lo ve el restaurante, que no puede modificarlo. Recoge lo que se declaró en la app: no demuestra que la información fuera correcta y no distingue entre las personas que usan una misma cuenta.</p>
 
-    <p><b>Avisos de las mesas.</b> Si el restaurante indica cuántas mesas tiene, sus clientes pueden mandar a cocina un aviso con su mesa y sus alergias. Mientras lo tenga activado, el restaurante debe tener la app abierta durante el servicio, atender los avisos y comprobar los platos antes de servir. Contestar solo indica que ha leído el aviso. Son datos de salud de sus clientes: solo puede usarlos para atenderlos en esa visita, no puede copiarlos ni guardarlos, y responde de ese uso conforme al RGPD. Los avisos pueden fallar o llegar tarde y no sustituyen a hablar con el cliente. Se desactivan poniendo 0 mesas.</p>
+    <p><b>Avisos de las mesas.</b> Si el restaurante indica cuántas mesas tiene, sus clientes pueden mandar a cocina un aviso con su mesa, sus alergias y los platos que dicen haber pedido. El aviso <b>no es un pedido</b>: la comanda se toma como siempre. Mientras lo tenga activado, el restaurante debe tener la app abierta durante el servicio, atender los avisos y comprobar los platos antes de servir. Contestar solo indica que ha leído el aviso. Son datos de salud de sus clientes: solo puede usarlos para atenderlos en esa visita, no puede copiarlos ni guardarlos, y responde de ese uso conforme al RGPD. Los avisos pueden fallar o llegar tarde y no sustituyen a hablar con el cliente. Se desactivan poniendo 0 mesas.</p>
 
     <h3>5. Precio y pago</h3>
     <p>Si el servicio es de pago, el precio, lo que incluye y la forma de pago se indicarán <b>antes de contratar</b>, con los impuestos aplicables. Las suscripciones se renuevan solas por el mismo periodo salvo que el restaurante se dé de baja antes. No hay permanencia: la baja tiene efecto al final del periodo ya pagado y no se devuelve la parte no usada, salvo que la ley obligue a ello. El titular avisará con al menos 30 días de antelación de cualquier cambio de precio; si el restaurante no está de acuerdo, puede darse de baja antes de que se aplique.</p>
@@ -111,7 +111,7 @@ p,li{color:var(--ink-2)} ul{padding-left:20px} li{margin:4px 0}
       <li><b>La información la declara el restaurante.</b> ZeroAlergias no la comprueba y no puede garantizar que sea correcta ni que esté al día.</li>
       <li><b>Confirma siempre con el personal</b> antes de pedir, sobre todo si tu alergia es grave. Puedes enseñarles tu tarjeta de alergias desde la app.</li>
       <li><b>Solo se tienen en cuenta los 14 alérgenos de declaración obligatoria</b> en la UE: gluten, crustáceos, huevo, pescado, cacahuetes, soja, lácteos, frutos de cáscara, apio, mostaza, sésamo, sulfitos, altramuces y moluscos. Otras alergias o intolerancias (por ejemplo, a frutas o legumbres) no aparecen.</li>
-      <li><b>Avisar a cocina</b> desde la app no sustituye a hablar con el personal. El aviso puede no llegar o tardar. Si cocina contesta «OK», 👍 o «Recibido», significa que lo ha leído, <b>no que un plato sea apto para ti</b>. Si no contesta, díselo directamente al personal.</li>
+      <li><b>Avisar a cocina</b> desde la app no sustituye a hablar con el personal ni es un pedido: marcar un plato no lo encarga. El aviso puede no llegar o tardar. Si cocina contesta «OK», 👍 o «Recibido», significa que lo ha leído, <b>no que un plato sea apto para ti</b>. Si no contesta, díselo directamente al personal.</li>
       <li><b>Platos «Sin revisar»:</b> el restaurante no ha confirmado sus alérgenos. Pregunta antes de pedirlos.</li>
       <li>Si el restaurante tiene menú del día, solo ves el de hoy; si tiene carta fija, ves su carta. Si aún no ha añadido los platos, la app te lo dice.</li>
       <li><b>La nota sobre 10</b> es la media de lo que opinan otros clientes sobre cómo atiende el restaurante las alergias. <b>No es una garantía ni indica si un plato es seguro para ti</b>: confirma siempre con el personal. Solo pueden valorar cuentas con correo confirmado, una nota por persona, pero <b>no comprobamos que quien valora haya comido allí</b>. Se publican todas, buenas y malas, y nadie paga por ellas.</li>
@@ -135,7 +135,7 @@ p,li{color:var(--ink-2)} ul{padding-left:20px} li{margin:4px 0}
       <li><b>Restaurantes:</b> correo, nombre del restaurante, precio, platos con sus alérgenos y la fecha en que aceptó estas condiciones. El menú es público: lo ve cualquiera que escanee el QR. También el historial de cambios de los platos, con la fecha, la hora y el correo de la cuenta que hizo cada cambio; no es público.</li>
       <li><b>Si entras con Google:</b> Google nos pasa tu correo, tu nombre y tu foto de perfil, que se guardan con tu cuenta en Supabase. Solo usamos el correo. No vemos tu contraseña de Google ni le contamos tus alergias.</li>
       <li><b>Si valoras un restaurante:</b> tu nota, lo que marques que han hecho bien, a qué restaurante y la fecha, unidos a tu cuenta. Se publican solo los totales, nunca quién ha puesto cada nota. Si un restaurante tiene muy pocas valoraciones, podría adivinar cuál es la tuya. Si pruebas a valorar sin cuenta, esa nota se queda en tu móvil, no nos llega y no cuenta.</li>
-      <li><b>Si avisas a cocina:</b> tu número de mesa, los alérgenos que marques, si toleras trazas, la hora y la respuesta. No se envía tu nombre ni se une a tu cuenta. Lo ve el restaurante al que se lo mandas.</li>
+      <li><b>Si avisas a cocina:</b> tu número de mesa, los platos que marques como pedidos, los alérgenos que marques, si toleras trazas, la hora y la respuesta. No se envía tu nombre ni se une a tu cuenta. Lo ve el restaurante al que se lo mandas.</li>
       <li>Si solo escaneas un menú, sin crear perfil ni avisar a cocina, no guardamos nada tuyo.</li>
       <li>Datos técnicos: al usar la app, los proveedores que la sirven (ver abajo) reciben tu dirección IP, como cualquier web. No la usamos para nada más.</li>
     </ul>
