@@ -380,7 +380,7 @@ a{color:inherit}
 .mp-i{list-style:none;margin:14px 0 0;padding:0;font-size:15px;line-height:1.4} .mp-i li{display:flex;gap:10px;padding:5px 0;overflow-wrap:anywhere} .mp-i .ico{width:20px;height:20px;color:var(--forest-3)}
 .mp-b{display:flex;gap:10px;margin-top:16px} .mp-b .btn{flex:1;padding:14px 12px}
 .pin{display:grid;place-items:center;width:42px;height:42px;border-radius:50% 50% 50% 5px;transform:rotate(-45deg);background:var(--forest);color:var(--lime);border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.4)}
-.pin b{transform:rotate(45deg);font:650 15px/1 var(--sans)} .pin .ico{transform:rotate(45deg);width:20px;height:20px}
+.pin .ico{transform:rotate(45deg);width:20px;height:20px}
 .pin.on{background:var(--lime);color:var(--forest);border-color:var(--forest)}
 .medot{width:18px;height:18px;border-radius:50%;background:#2374e1;border:3px solid #fff;box-shadow:0 0 0 6px rgba(35,116,225,.22)}
 @media (max-height:560px){.mp-panel{height:60%}}
@@ -1134,11 +1134,11 @@ async function mapView(){
   map.on('moveend',()=>{ if(!sel) listPts() }); map.on('click',()=>{ if(sel) pickPt(null) });
   mapAt && pts.some(p=>p.id===mapAt.sel) ? pickPt(mapAt.sel) : listPts();
 }
+/* Sin la nota: un «8» en la chincheta parece que hay 8 restaurantes. Sale en la ficha, al tocarla */
 function pinIcon(p){
-  const r=ptRates[p.id], has=r && r.avg!=null;
-  return window.L.divIcon({className:'', html:`<div class="pin ${sel===p.id?'on':''}">${has?`<b>${fmtScore(r.avg)}</b>`:FORK}</div>`, iconSize:[42,42], iconAnchor:[21,50]});
+  return window.L.divIcon({className:'', html:`<div class="pin ${sel===p.id?'on':''}">${FORK}</div>`, iconSize:[42,42], iconAnchor:[21,50]});
 }
-function showAllPts(){ pts.length ? map.fitBounds(pts.map(p=>[p.lat,p.lng]),{padding:[50,60],maxZoom:15}) : map.fitBounds(SPAIN) }
+function showAllPts(){ pts.length ? map.fitBounds(pts.map(p=>[p.lat,p.lng]),{paddingTopLeft:[45,115],paddingBottomRight:[45,25],maxZoom:15}) : map.fitBounds(SPAIN) }
 let meDot=null;
 function paintMe(){ if(meDot) meDot.remove(); meDot=window.L.marker(me,{icon:window.L.divIcon({className:'',html:'<div class="medot"></div>',iconSize:[18,18]}), interactive:false, keyboard:false}).addTo(map) }
 async function nearMe(b){
@@ -1152,8 +1152,7 @@ function listPts(){
   const l=pts.filter(p=>b.contains([p.lat,p.lng])).map(p=>({p, m:map.distance(from,[p.lat,p.lng])})).sort((x,y)=>x.m-y.m);
   if(!pts.length) el.innerHTML='<b>Todavía no hay restaurantes en el mapa.</b><p class="small muted" style="margin:4px 0 0">Aparecerán aquí cuando pongan su ubicación.</p>';
   else if(!l.length) el.innerHTML='<b>No hay restaurantes en esta zona.</b><p class="small muted" style="margin:4px 0 12px">Mueve el mapa o aléjalo.</p><button class="btn line block" onclick="showAllPts()">Ver todos</button>';
-  else el.innerHTML=`<div class="sec">${l.length} ${l.length===1?'restaurante':'restaurantes'} en esta zona</div><div class="recent">${l.slice(0,50).map(({p,m})=>{ const r=ptRates[p.id];
-    return `<a href="#" data-p="${esc(p.id)}"><span class="ini">${r&&r.avg!=null?fmtScore(r.avg):esc(initials(p.name))}</span><span class="t"><b>${esc(p.name)}</b><span>${[r?(r.n?nRatings(r.n):'Sin valoraciones'):'', p.tables?'Avisos a cocina':'', me?fmtDist(m):''].filter(Boolean).join(' · ')}</span></span></a>` }).join('')}</div>`;
+  else el.innerHTML=`<div class="sec">${l.length} ${l.length===1?'restaurante':'restaurantes'} en esta zona</div><div class="recent">${l.slice(0,50).map(({p,m})=>`<a href="#" data-p="${esc(p.id)}"><span class="ini">${esc(initials(p.name))}</span><span class="t"><b>${esc(p.name)}</b><span>${[p.kind==='carta'?'Carta fija':'Menú del día', p.tables?'Avisos a cocina':'', me?fmtDist(m):''].filter(Boolean).join(' · ')}</span></span></a>`).join('')}</div>`;
   el.onclick=e=>{ const a=e.target.closest('[data-p]'); if(a){ e.preventDefault(); pickPt(a.dataset.p,false,16) } };
   el.scrollTop=0;
 }
