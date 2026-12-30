@@ -17,10 +17,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../comun/config.js?v=19"></script>
-<script src="../comun/alergenos.js?v=19"></script>
-<script src="../comun/valoraciones.js?v=19"></script>
-<script src="../comun/datos.js?v=19"></script>
+<script src="../comun/config.js?v=20"></script>
+<script src="../comun/alergenos.js?v=20"></script>
+<script src="../comun/valoraciones.js?v=20"></script>
+<script src="../comun/datos.js?v=20"></script>
+<script src="../comun/mapa.js?v=20"></script>
 <style>
 :root{
   --forest:#12352b; --forest-2:#1b4a3c; --forest-3:#2a6150; --mint:#bfe8cf; --lime:#d9f26b;
@@ -362,6 +363,27 @@ a{color:inherit}
 .tagp button{border:1.5px solid var(--line-2);background:var(--card);border-radius:99px;min-height:42px;padding:8px 15px;font-size:14.5px;font-weight:600}
 .tagp button.on{background:var(--forest);border-color:var(--forest);color:var(--cream)}
 .rs .field{margin-top:10px} .rs .ferr{color:var(--bad);font-size:14px;font-weight:600;margin:12px 0 0}
+.mapgo{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;padding:16px 18px;border-radius:22px;background:var(--forest);color:var(--cream);text-decoration:none}
+.mapgo .ico{width:28px;height:28px;color:var(--lime)} .mapgo b{display:block;font-family:var(--serif);font-weight:500;font-size:20px;letter-spacing:-.01em} .mapgo span span{font-size:14px;color:rgba(245,241,232,.75)}
+/* ---------- mapa ---------- */
+.mp{position:fixed;inset:0;max-width:560px;margin:0 auto;display:flex;flex-direction:column;background:var(--cream)}
+.mp .bar{padding-bottom:12px} .mp .bar .btn{padding:9px 16px;font-size:15px}
+.mp-map{position:relative;flex:1;min-height:0;isolation:isolate;background:#e8e1d2}
+#map{position:absolute;inset:0;font:inherit;display:grid;place-items:center;text-align:center} #map.leaflet-container{display:block}
+.near{position:absolute;right:12px;top:12px;z-index:1000;background:var(--card);color:var(--ink);padding:11px 16px;font-size:15px;box-shadow:0 6px 18px -6px rgba(18,53,43,.5)}
+.near .ico{width:19px;height:19px}
+.mp-panel{flex:none;height:52%;overflow:auto;padding:16px 20px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--line-2)}
+.mp-panel .sec{margin:0 0 2px} .mp-panel .recent a:last-child{border-bottom:0}
+.mp-panel h2{font-family:var(--serif);font-weight:500;font-size:27px;line-height:1.1;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere} .mp-panel h2:focus{outline:none}
+.mp-panel .hd{display:flex;gap:12px;align-items:flex-start} .mp-panel .hd>div{flex:1;min-width:0} .mp-panel .hd button{flex:none;width:44px;height:44px;margin:-6px -8px 0 0;border:0;border-radius:50%;background:#e8e1d2;font-size:24px;line-height:1}
+.mp-rate{display:flex;gap:13px;align-items:center;margin-top:14px;font-size:14px;line-height:1.35;color:var(--ink-2)} .mp-rate b{color:var(--ink)} .mp-rate .ring{width:58px;height:58px} .mp-rate .ring b{font-size:22px} .mp-rate div b{display:block;font-size:15.5px;font-weight:650}
+.mp-i{list-style:none;margin:14px 0 0;padding:0;font-size:15px;line-height:1.4} .mp-i li{display:flex;gap:10px;padding:5px 0;overflow-wrap:anywhere} .mp-i .ico{width:20px;height:20px;color:var(--forest-3)}
+.mp-b{display:flex;gap:10px;margin-top:16px} .mp-b .btn{flex:1;padding:14px 12px}
+.pin{display:grid;place-items:center;width:42px;height:42px;border-radius:50% 50% 50% 5px;transform:rotate(-45deg);background:var(--forest);color:var(--lime);border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.pin b{transform:rotate(45deg);font:650 15px/1 var(--sans)} .pin .ico{transform:rotate(45deg);width:20px;height:20px}
+.pin.on{background:var(--lime);color:var(--forest);border-color:var(--forest)}
+.medot{width:18px;height:18px;border-radius:50%;background:#2374e1;border:3px solid #fff;box-shadow:0 0 0 6px rgba(35,116,225,.22)}
+@media (max-height:560px){.mp-panel{height:60%}}
 /* ---------- avisar a cocina ---------- */
 .fabs{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));z-index:12;display:flex;justify-content:center;align-items:center;gap:8px;padding:0 12px;pointer-events:none;animation:rise .6s .8s var(--spring) both}
 .fabs .btn{pointer-events:auto;padding:14px 17px;font-size:15.5px;white-space:nowrap;box-shadow:0 14px 30px -10px rgba(18,53,43,.6)}
@@ -451,6 +473,7 @@ async function boot(){
   const h=location.hash;
   const mr=h.match(/^#r=([\w-]+)/), mm=h.match(/^#m=(.+)$/);
   if(mr) rid=mr[1];
+  closeMap();
   mesaQR = mr ? +(h.match(/&mesa=(\d{1,3})\b/)||[])[1] || null : null;
   if(mm){ try{ scanned=decodeMenu(mm[1]) }catch{ return fatal('Este QR <em>no se lee</em>.','Puede que esté dañado o incompleto. Pide en el restaurante que lo vuelvan a imprimir.') } }
   loading('Un momento…');
@@ -461,6 +484,7 @@ async function boot(){
     if(s && !P && draft.name && draft.allergens.length && draft.consent_at){ const p={name:draft.name.trim(), allergens:draft.allergens, traces:draft.traces, consent_at:draft.consent_at}; await DB.saveProfile(p); P=p; L.del('draft') }
     if(P && !P.consent_at) return consentGate();
     if(came && back && s && !P){ step=1; return onboarding() }   // cuenta nueva con Google: falta el perfil
+    if(h==='#mapa') return mapView();
     if(rid || scanned) return openMenu();          // con o sin cuenta: el QR siempre enseña el menú
     if(!s){ step=0; return onboarding() }
     if(!P){ step=1; return onboarding() }
@@ -514,9 +538,11 @@ function onboarding(dir='in'){
         <button class="btn lime block" onclick="step=1;onboarding()">Crear mi perfil · 30 segundos</button>
         <button class="btn ghost block" style="color:var(--mint);margin-top:8px" onclick="loginView()">Ya tengo cuenta</button>
         <button class="btn ghost block" id="tryBtn" style="color:rgba(245,241,232,.55);font-size:14.5px" onclick="tryClient(this)">Probar sin cuenta, con un perfil de ejemplo</button>
+        <a class="btn ghost block" id="mapGo" href="#mapa" style="color:var(--mint)" hidden>Ver el mapa de restaurantes</a>
         <p style="margin:10px 0 0;text-align:center;font-size:13px;line-height:1.45;color:rgba(245,241,232,.75)">ZeroAlergias es solo un nombre: <b>no garantiza que un plato no lleve alérgenos</b>. Confirma siempre con el personal.</p>
       </div></div>`;
     stagger(root.querySelector('.welcome'));
+    offerMap();
     return;
   }
   const steps = {
@@ -1056,7 +1082,7 @@ function card({d,r}, i){
 
 /* ---------- inicio ---------- */
 function home(fresh){
-  stopWatch(); clearHash(); scanned=null; rid=null; theme('light'); window.scrollTo(0,0);
+  stopWatch(); closeMap(); clearHash(); scanned=null; rid=null; theme('light'); window.scrollTo(0,0);
   if(!P){ return boot() }
   const rec=L.get('recent',[]);
   const h=new Date().getHours(), saludo = h<6?'Buenas noches':h<13?'Buenos días':h<21?'Buenas tardes':'Buenas noches';
@@ -1071,10 +1097,80 @@ function home(fresh){
         <div class="cta">${P.traces?'Tolero trazas':'Sin trazas, por favor'} · Toca para enseñarla al camarero →</div>
       </button>
       <div class="howto"><div class="phone"><div class="q"></div></div><div><b>Escanea el QR del menú</b><p>Abre la cámara del móvil y apunta al código que hay junto a la carta o al menú del día.</p></div></div>
+      <a class="mapgo" id="mapGo" href="#mapa" hidden>${PIN}<span><b>Mapa de restaurantes</b><span>Busca dónde comer y mira cómo atienden las alergias</span></span></a>
       ${rec.length?`<div class="sec">Tus restaurantes</div><div class="recent">${rec.map(r=>`<a href="#r=${esc(r.rid)}"><span class="ini">${esc(initials(r.name))}</span><span class="t"><b>${esc(r.name)}</b><span data-rt="${esc(r.rid)}">Ver sus alérgenos</span></span>${CHEV.replace('m6 9 6 6 6-6','m9 6 6 6-6 6')}</a>`).join('')}</div>`:''}
     </div></div>`;
-  stagger(document.getElementById('hm'));
+  stagger(document.getElementById('hm')); offerMap();
   if(rec.length) DB.ratings(rec.map(r=>r.rid)).then(all=>{ if(all) document.querySelectorAll('[data-rt]').forEach(e=>{ const r=all[e.dataset.rt]; if(r) e.textContent = `${r.avg!=null?`${fmtScore(r.avg)}/10 en alergias · `:''}${nDishes(r.dishes)}` }) }).catch(()=>{});
+}
+
+/* ---------- mapa de restaurantes ----------
+   Solo salen los que han puesto su ubicación. La del cliente se pide al pulsar «Cerca de mí»,
+   se usa en este móvil para ordenar por distancia y no se guarda ni se envía a nuestra base de datos. */
+const PIN='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5s7-6.4 7-12a7 7 0 0 0-14 0c0 5.6 7 12 7 12z"/><circle cx="12" cy="9.5" r="2.6"/></svg>';
+const ICO = p => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const FORK=ICO('<path d="M8 3v18M5 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2.5 0-3-2-3-5s1-6 3-6z"/>'), TEL=ICO('<path d="M6 3h3l2 5-2.5 1.500a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>'),
+  CLOCK=ICO('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), TARGET=ICO('<circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>');
+let map=null, pts=[], ptRates={}, ptPins={}, me=null, sel=null, mapAt=null;   // mapAt: por dónde iba el mapa, para volver al mismo sitio
+function closeMap(){ if(map){ mapAt={c:map.getCenter(), z:map.getZoom(), sel}; map.remove(); map=null } }
+/* El acceso al mapa solo sale si la base de datos ya lo tiene (actualizacion-11.sql) */
+function offerMap(){ DB.places().then(l=>{ const b=document.getElementById('mapGo'); if(l && b) b.hidden=false }).catch(()=>{}) }
+async function mapView(){
+  theme('light'); window.scrollTo(0,0);
+  root.innerHTML=`<div class="light mp"><div class="bar">${brandHtml()}<div class="sp"></div><button class="btn line" onclick="home()">Volver</button></div>
+    <div class="mp-map"><div id="map"><span class="spinner"></span></div><button class="btn near" id="near" onclick="nearMe(this)" hidden>${TARGET}Cerca de mí</button></div>
+    <div class="mp-panel" id="mpp"></div></div>`;
+  const el=document.getElementById('map');
+  try{
+    const [l]=await Promise.all([DB.places(), loadLeaflet()]); if(!el.isConnected) return;
+    if(!l){ el.textContent='El mapa todavía no está disponible.'; return }
+    pts=l; ptRates=await DB.ratings(l.map(p=>p.id)).catch(()=>null)||{}; if(!el.isConnected) return;
+  }catch(e){ if(el.isConnected) el.innerHTML=`<div style="padding:24px">${esc(e.message)}<br><button class="btn forest" style="margin-top:14px" onclick="mapView()">Reintentar</button></div>`; return }
+  el.innerHTML=''; map=newMap(el); document.getElementById('near').hidden=false;
+  ptPins={}; sel=null;
+  if(mapAt) map.setView(mapAt.c,mapAt.z); else showAllPts();
+  for(const p of pts){ ptPins[p.id]=window.L.marker([p.lat,p.lng],{icon:pinIcon(p), title:p.name, riseOnHover:true}).addTo(map).on('click',()=>pickPt(p.id)) }
+  if(me) paintMe();
+  map.on('moveend',()=>{ if(!sel) listPts() }); map.on('click',()=>{ if(sel) pickPt(null) });
+  mapAt && pts.some(p=>p.id===mapAt.sel) ? pickPt(mapAt.sel) : listPts();
+}
+function pinIcon(p){
+  const r=ptRates[p.id], has=r && r.avg!=null;
+  return window.L.divIcon({className:'', html:`<div class="pin ${sel===p.id?'on':''}">${has?`<b>${fmtScore(r.avg)}</b>`:FORK}</div>`, iconSize:[42,42], iconAnchor:[21,50]});
+}
+function showAllPts(){ pts.length ? map.fitBounds(pts.map(p=>[p.lat,p.lng]),{padding:[50,60],maxZoom:15}) : map.fitBounds(SPAIN) }
+let meDot=null;
+function paintMe(){ if(meDot) meDot.remove(); meDot=window.L.marker(me,{icon:window.L.divIcon({className:'',html:'<div class="medot"></div>',iconSize:[18,18]}), interactive:false, keyboard:false}).addTo(map) }
+async function nearMe(b){
+  b.disabled=true;
+  try{ me=await whereAmI(); if(!map) return; sel && pickPt(null,true); paintMe(); map.setView(me,14); listPts() }catch(e){ toast(e.message) }finally{ b.disabled=false }
+}
+/* Lo que hay en la zona que se ve, de más cerca a más lejos */
+function listPts(){
+  const el=document.getElementById('mpp'); if(!el || !map) return;
+  const from=me||map.getCenter(), b=map.getBounds();
+  const l=pts.filter(p=>b.contains([p.lat,p.lng])).map(p=>({p, m:map.distance(from,[p.lat,p.lng])})).sort((x,y)=>x.m-y.m);
+  if(!pts.length) el.innerHTML='<b>Todavía no hay restaurantes en el mapa.</b><p class="small muted" style="margin:4px 0 0">Aparecerán aquí cuando pongan su ubicación.</p>';
+  else if(!l.length) el.innerHTML='<b>No hay restaurantes en esta zona.</b><p class="small muted" style="margin:4px 0 12px">Mueve el mapa o aléjalo.</p><button class="btn line block" onclick="showAllPts()">Ver todos</button>';
+  else el.innerHTML=`<div class="sec">${l.length} ${l.length===1?'restaurante':'restaurantes'} en esta zona</div><div class="recent">${l.slice(0,50).map(({p,m})=>{ const r=ptRates[p.id];
+    return `<a href="#" data-p="${esc(p.id)}"><span class="ini">${r&&r.avg!=null?fmtScore(r.avg):esc(initials(p.name))}</span><span class="t"><b>${esc(p.name)}</b><span>${[r?(r.n?nRatings(r.n):'Sin valoraciones'):'', p.tables?'Avisos a cocina':'', me?fmtDist(m):''].filter(Boolean).join(' · ')}</span></span></a>` }).join('')}</div>`;
+  el.onclick=e=>{ const a=e.target.closest('[data-p]'); if(a){ e.preventDefault(); pickPt(a.dataset.p,false,16) } };
+  el.scrollTop=0;
+}
+function pickPt(id, quiet, zoom=0){
+  const old=sel, get=i=>pts.find(p=>p.id===i); sel=id;
+  for(const i of [old,id]) if(i && ptPins[i]){ ptPins[i].setIcon(pinIcon(get(i))); ptPins[i].setZIndexOffset(i===sel?1000:0) }
+  if(!id){ if(!quiet) listPts(); return }
+  const p=get(id), r=ptRates[id], has=r && r.avg!=null, el=document.getElementById('mpp'), tel=(p.phone||'').replace(/[^\d+]/g,'');
+  el.onclick=null;
+  el.innerHTML=`<div class="hd"><div><h2 tabindex="-1">${esc(p.name)}</h2><span class="small muted">${[p.kind==='carta'?'Carta fija':'Menú del día', me?fmtDist(map.distance(me,[p.lat,p.lng])):''].filter(Boolean).join(' · ')}</span></div><button onclick="pickPt(null)" aria-label="Volver a la lista">×</button></div>
+    ${r?`<div class="mp-rate">${ringHtml(r.avg,'still')}<div><b>${has?`Atención a alergias: ${rateWord(r.avg).toLowerCase()}`:'Atención a alergias: sin nota'}</b>${r.n?nRatings(r.n):'Sin valoraciones'} · ${nDishes(r.dishes)}</div></div>`:''}
+    <ul class="mp-i"><li>${BELL}<span>${p.tables?'<b>Puedes avisar a cocina</b> desde tu mesa con la app':'No recibe avisos a cocina por la app: díselo al personal'}</span></li>
+      ${p.address?`<li>${PIN}<span>${esc(p.address)}</span></li>`:''}${tel?`<li>${TEL}<a href="tel:${esc(tel)}">${esc(p.phone)}</a></li>`:''}${p.hours?`<li>${CLOCK}<span>${esc(p.hours)}</span></li>`:''}</ul>
+    <div class="mp-b"><a class="btn line" href="${directionsUrl(p)}" target="_blank" rel="noopener">Cómo llegar</a><a class="btn forest" href="#r=${esc(p.id)}">${p.kind==='carta'?'Ver la carta':'Ver el menú'}</a></div>
+    <p class="small muted" style="margin:12px 0 0">Estos datos los pone el restaurante. Salir en el mapa o tener buena nota no garantiza que un plato sea apto para ti: confírmalo con el personal.</p>`;
+  el.scrollTop=0; el.querySelector('h2').focus({preventScroll:true});
+  map.setView([p.lat,p.lng], Math.max(zoom,map.getZoom()));
 }
 
 /* ---------- perfil ---------- */

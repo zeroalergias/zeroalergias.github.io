@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
-<script src="../comun/config.js?v=19"></script>
+<script src="../comun/config.js?v=20"></script>
 <style>
 :root{--cream:#f5f1e8;--card:#fffdf8;--ink:#17201c;--ink-2:#4d5853;--ink-3:#86908b;--line:#e3ded2;--tomato:#c4442a;--serif:'Fraunces',Georgia,serif;--sans:'Instrument Sans',system-ui,sans-serif}
 *{box-sizing:border-box}
@@ -98,7 +98,10 @@ p,li{color:var(--ink-2)} ul{padding-left:20px} li{margin:4px 0}
     <h3>9. Valoraciones de los clientes</h3>
     <p>Los clientes con cuenta pueden poner una nota del 1 al 10 a cómo atiende el restaurante las alergias (si los alérgenos están claros, si el personal sabe responder). No es una nota de la comida, el precio ni el local. En su menú se enseñan la nota media (desde la primera valoración), cuántas hay y cuántos platos ha subido. El restaurante no puede cambiar ni borrar las notas, ni valorarse a sí mismo, ni ofrecer nada a cambio de una buena nota. Si cree que hay valoraciones falsas, puede pedir que se revisen escribiendo a <span data-f="CONTACTO"></span>.</p>
 
-    <h3>10. Ley aplicable</h3>
+    <h3>10. Mapa de restaurantes</h3>
+    <p>El restaurante sale en el mapa de la app de clientes solo si pone su ubicación en <b>Ajustes → Tu sitio en el mapa</b>. Entonces son públicos su nombre, ubicación, dirección, teléfono y horario, junto con su nota, sus platos subidos y si recibe avisos de las mesas. Debe poner únicamente los datos de su propio local y mantenerlos al día. Puede quitarse del mapa cuando quiera desde el mismo sitio. El titular puede retirar del mapa los restaurantes con datos falsos.</p>
+
+    <h3>11. Ley aplicable</h3>
     <p>Estas condiciones se rigen por la ley española. Para cualquier conflicto, las partes se someten a los juzgados y tribunales del domicilio del titular, salvo que la ley establezca otro fuero.</p>
   </section>
 
@@ -115,6 +118,7 @@ p,li{color:var(--ink-2)} ul{padding-left:20px} li{margin:4px 0}
       <li><b>Platos «Sin revisar»:</b> el restaurante no ha confirmado sus alérgenos. Pregunta antes de pedirlos.</li>
       <li>Ves el último menú o la carta que haya publicado el restaurante. <b>Puede ser de un día anterior</b>: si es un menú del día, la app te lo indica; pregunta si ha cambiado. Si no hay platos, también te lo dice.</li>
       <li><b>La nota sobre 10</b> es la media de lo que opinan otros clientes sobre cómo atiende el restaurante las alergias. <b>No es una garantía ni indica si un plato es seguro para ti</b>: confirma siempre con el personal. Solo pueden valorar cuentas con correo confirmado, una nota por persona, pero <b>no comprobamos que quien valora haya comido allí</b>. Se publican todas, buenas y malas, y nadie paga por ellas.</li>
+      <li><b>El mapa</b> enseña los restaurantes que han querido poner su ubicación. Los datos los pone cada uno y no los comprobamos. <b>Salir en el mapa no significa que sea un sitio seguro</b> para tu alergia.</li>
       <li>ZeroAlergias no es un consejo médico. Si tienes una reacción, llama al <b>112</b>.</li>
       <li>Si tienes menos de 14 años, necesitas el permiso de tu madre, padre o tutor para crear un perfil.</li>
       <li>El servicio para clientes es gratuito. Puede tener fallos técnicos o cortes. En la medida en que lo permita la ley, el titular no responde de los daños derivados de la información del restaurante ni de esos fallos.</li>
@@ -136,6 +140,8 @@ p,li{color:var(--ink-2)} ul{padding-left:20px} li{margin:4px 0}
       <li><b>Si entras con Google:</b> Google nos pasa tu correo, tu nombre y tu foto de perfil, que se guardan con tu cuenta en Supabase. Solo usamos el correo. No vemos tu contraseña de Google ni le contamos tus alergias.</li>
       <li><b>Si valoras un restaurante:</b> tu nota, lo que marques que han hecho bien, a qué restaurante y la fecha, unidos a tu cuenta. Se publican solo los totales, nunca quién ha puesto cada nota. Si un restaurante tiene muy pocas valoraciones, podría adivinar cuál es la tuya. Si pruebas a valorar sin cuenta, esa nota se queda en tu móvil, no nos llega y no cuenta.</li>
       <li><b>Si avisas a cocina:</b> tu número de mesa, los platos que marques como pedidos, los alérgenos que marques, si toleras trazas, la hora y la respuesta. No se envía tu nombre ni se une a tu cuenta. Lo ve el restaurante al que se lo mandas.</li>
+      <li><b>Si un restaurante se pone en el mapa:</b> su ubicación, dirección, teléfono y horario, que son públicos.</li>
+      <li><b>Si pulsas «Cerca de mí» en el mapa:</b> tu ubicación se usa solo en tu móvil para centrar el mapa y calcular distancias. No la guardamos ni llega a nuestra base de datos, aunque OpenStreetMap puede deducir qué zona miras por las imágenes que pide el mapa.</li>
       <li>Si solo escaneas un menú, sin crear perfil ni avisar a cocina, no guardamos nada tuyo.</li>
       <li>Datos técnicos: al usar la app, los proveedores que la sirven (ver abajo) reciben tu dirección IP, como cualquier web. No la usamos para nada más.</li>
     </ul>
@@ -145,6 +151,7 @@ p,li{color:var(--ink-2)} ul{padding-left:20px} li{margin:4px 0}
       <li><b>Tus alergias</b> se usan solo para señalarte los platos en los que el restaurante ha marcado alguno de tus alérgenos. Base legal: tu <b>consentimiento explícito</b> (art. 9.2.a del RGPD), que das al crear tu perfil marcando la casilla. Puedes retirarlo cuando quieras borrando tu cuenta; eso no afecta a lo hecho antes.</li>
       <li><b>El aviso a cocina</b> se usa solo para que el restaurante sepa que hay una alergia en tu mesa y te conteste. Base legal: tu <b>consentimiento explícito</b> (art. 9.2.a del RGPD), que das marcando la casilla cada vez que envías uno. Puedes retirarlo borrando el aviso desde la app.</li>
       <li><b>El correo</b> de clientes y restaurantes, para que puedas entrar en tu cuenta y para avisos del servicio (ejecución del contrato, art. 6.1.b).</li>
+      <li><b>Los datos del mapa</b> de los restaurantes, para que los clientes los encuentren (ejecución del contrato, art. 6.1.b). <b>Tu ubicación</b>, solo si la pides y le das permiso al navegador (consentimiento, art. 6.1.a).</li>
       <li><b>El historial de cambios</b> de los platos, para que el restaurante pueda consultar qué declaró y cuándo (ejecución del contrato, art. 6.1.b).</li>
       <li><b>Tus valoraciones</b>, para calcular la nota de cada restaurante (prestarte la función que has pedido, art. 6.1.b). No se cruzan con las alergias de tu perfil.</li>
       <li><b>Los datos de facturación</b> de los restaurantes que paguen, para cumplir las obligaciones fiscales (obligación legal, art. 6.1.c).</li>
@@ -158,6 +165,8 @@ p,li{color:var(--ink-2)} ul{padding-left:20px} li{margin:4px 0}
       <li><b>Google Fonts</b> (Google, EE. UU.): sirve los tipos de letra.</li>
       <li><b>Acceso con Google</b> (Google, EE. UU.): solo si eliges entrar con tu cuenta de Google.</li>
       <li><b>jsDelivr</b>: red de distribución que sirve parte del código de las apps; recibe tu dirección IP.</li>
+      <li><b>OpenStreetMap</b> (OpenStreetMap Foundation, Reino Unido): solo si abres el mapa. Sirve sus imágenes y recibe tu dirección IP y la zona que miras. También busca las direcciones que escriben los restaurantes.</li>
+      <li><b>Google Maps</b>: solo si pulsas «Cómo llegar», que abre su web o su app con la dirección del restaurante.</li>
     </ul>
     <p>Los proveedores de EE. UU. están adheridos al Marco de Privacidad de Datos UE-EE. UU. o usan las cláusulas contractuales tipo de la Comisión Europea. Tus alergias se guardan solo en Supabase.</p>
 

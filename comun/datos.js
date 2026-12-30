@@ -109,6 +109,21 @@ function supabaseDB(app){
     async myRestaurant(){ return ok(await sb.from('restaurants').select('*').eq('owner',uid).maybeSingle()) },
     async createRestaurant({name,price,kind='dia',sections=null,terms_accepted_at=null}){ return ok(await sb.from('restaurants').insert({owner:uid,name,price,kind,...(sections?{sections}:{}),terms_accepted_at,menu_date:todayISO(),menu_updated_at:new Date().toISOString()}).select().single()) },
     async updateRestaurant(id,patch){ ok(await sb.from('restaurants').update(patch).eq('id',id)) },
+    /* ---- mapa (supabase/actualizacion-11.sql) ----
+       Poner, cambiar o quitar (lat y lng vacíos) el sitio del restaurante. Hace falta un correo confirmado. */
+    async savePlace(id,p){
+      const send=()=>sb.from('restaurants').update(p).eq('id',id), denied=e=>e && /row-level security/i.test(e.message);
+      let {error}=await send();
+      if(denied(error)){ await sb.auth.refreshSession(); ({error}=await send()) }   // por si acaba de confirmar el correo
+      if(denied(error)) throw new Error('Para salir en el mapa, confirma antes tu correo con el enlace que te enviamos.');
+      if(error) throw niceError(error);
+    },
+    /* Restaurantes que han puesto su ubicación, o null si la base de datos aún no tiene la actualización */
+    async places(){
+      const {data,error}=await sb.from('restaurants').select('id,name,kind,tables,lat,lng,address,phone,hours').not('lat','is',null).order('id').limit(1000);
+      if(error){ if(['42703','42501','PGRST204'].includes(error.code)) return null; throw niceError(error) }
+      return data;
+    },
     async dishes(rid){ return ok(await sb.from('dishes').select('*').eq('restaurant_id',rid).order('position').order('created_at')).map(rowToDish) },
     async addDish(rid,d){ return rowToDish(ok(await sb.from('dishes').insert({...dishToRow(d),restaurant_id:rid}).select().single())) },
     async addDishes(rid,list){ if(!list.length) return []; return ok(await sb.from('dishes').insert(list.map(d=>({...dishToRow(d),restaurant_id:rid}))).select()).map(rowToDish) },
@@ -180,8 +195,9 @@ function supabaseDB(app){
        todavía no tiene la actualización: entonces las apps no enseñan nada de valoraciones. */
     async ratings(rids){
       const ids=rids.filter(x=>UUID_RE.test(x)); if(!ids.length) return {};
-      const {data,error}=await sb.rpc('ratings_summary',{rids:ids}); if(error) return null;
-      return Object.fromEntries(data.map(r=>[r.restaurant_id,r]));
+      const parts=[]; for(let i=0;i<ids.length;i+=30) parts.push(ids.slice(i,i+30));   // la función admite 30 por llamada
+      const res=await Promise.all(parts.map(rids=>sb.rpc('ratings_summary',{rids}))); if(res.some(r=>r.error)) return null;
+      return Object.fromEntries(res.flatMap(r=>r.data).map(r=>[r.restaurant_id,r]));
     },
     /* 'ok' = puede valorar · 'anon' = prueba sin correo · 'none' = sin sesión */
     async canRate(){
@@ -268,8 +284,10 @@ function demoDB(app){
     async signOut(){ localStorage.removeItem(SKEY) },
 
     async myRestaurant(){ return wait(db().restaurants.find(r=>r.owner===uid()) || null) },
-    async createRestaurant({name,price,kind='dia',sections=null,terms_accepted_at=null}){ const d=db(); const r={id:id(),owner:uid(),name,price,kind,sections,tables:null,terms_accepted_at,menu_date:todayISO(),menu_updated_at:new Date().toISOString()}; d.restaurants.push(r); save(d); return wait(r) },
+    async createRestaurant({name,price,kind='dia',sections=null,terms_accepted_at=null}){ const d=db(); const r={id:id(),owner:uid(),name,price,kind,sections,tables:null,lat:null,lng:null,address:null,phone:null,hours:null,terms_accepted_at,menu_date:todayISO(),menu_updated_at:new Date().toISOString()}; d.restaurants.push(r); save(d); return wait(r) },
     async updateRestaurant(rid,patch){ const d=db(); Object.assign(d.restaurants.find(r=>r.id===rid && r.owner===uid()), patch); save(d) },
+    async savePlace(rid,p){ return this.updateRestaurant(rid,p) },
+    async places(){ return wait(db().restaurants.filter(r=>r.lat!=null).map(({owner,...r})=>r)) },
     async dishes(rid){ return wait(db().dishes.filter(x=>x.restaurant_id===rid).sort((a,b)=>a.position-b.position).map(rowToDish)) },
     async addDish(rid,dish){ const d=db(); const row={position:0,contains:[],traces:[],on_today:true,reviewed:false,...dishToRow(dish),id:id(),restaurant_id:rid,created_at:Date.now()}; d.dishes.push(row); log(d,'alta',row); save(d); return wait(rowToDish(row)) },
     async addDishes(rid,list){ const out=[]; for(const x of list) out.push(await this.addDish(rid,x)); return out },

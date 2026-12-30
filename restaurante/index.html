@@ -18,10 +18,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../comun/config.js?v=19"></script>
-<script src="../comun/alergenos.js?v=19"></script>
-<script src="../comun/valoraciones.js?v=19"></script>
-<script src="../comun/datos.js?v=19"></script>
+<script src="../comun/config.js?v=20"></script>
+<script src="../comun/alergenos.js?v=20"></script>
+<script src="../comun/valoraciones.js?v=20"></script>
+<script src="../comun/datos.js?v=20"></script>
+<script src="../comun/mapa.js?v=20"></script>
 <style>
 :root{
   --paper:#f3eee4; --paper-2:#ebe4d6; --card:#fffdf8; --ink:#221d17; --ink-2:#5c5347; --ink-3:#8f8576;
@@ -382,6 +383,9 @@ h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;let
 .av-done{margin-top:7px;font-size:14px;color:var(--olive);font-weight:600}
 
 /* ---------- QR numerados de las mesas ---------- */
+.pinmap{height:min(52vh,420px);border-radius:16px;border:1px solid var(--line-2);overflow:hidden;isolation:isolate;background:var(--paper-2);display:grid;place-items:center;text-align:center;font:inherit}
+.pinmap .leaflet-control-attribution{font-size:11px}
+.pinb{width:34px;height:34px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--tomato);border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.4)}
 .mesas{margin-top:46px}
 .mesas .field input{max-width:120px;font-size:20px}
 .tq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:20px 0;max-width:680px}
@@ -553,8 +557,8 @@ function go(v){
   document.getElementById('tabs').hidden = !inApp;
   watchAvisos(inApp);
   const av=document.getElementById('avatar'); av.hidden=!inApp; if(R) av.textContent=(R.name.trim()[0]||'·').toUpperCase();
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.v===(v==='historial'?'ajustes':v)));
-  ({cargando:viewLoading, entrar:viewEntrar, tipo:viewTipo, alta:viewAlta, condiciones:viewCondiciones, menu:viewMenu, qr:viewQR, ajustes:viewAjustes, historial:viewHistorial, avisos:viewAvisos})[v]();
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.v===(['historial','sitio'].includes(v)?'ajustes':v)));
+  ({cargando:viewLoading, entrar:viewEntrar, tipo:viewTipo, alta:viewAlta, condiciones:viewCondiciones, menu:viewMenu, qr:viewQR, ajustes:viewAjustes, historial:viewHistorial, sitio:viewSitio, avisos:viewAvisos})[v]();
   [...app.children].forEach((c,i)=>c.style.setProperty('--i',i));
   app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
   moveInd(); if(inApp) refreshStatus(); else renderDock();
@@ -1252,6 +1256,10 @@ function viewAjustes(){
       <div class="err" id="err" hidden></div>
       <div><button class="btn red" id="upb">Guardar con mi correo</button></div>
     </form>`:''}
+    ${'lat' in R?`<div class="panel">
+      <div><b>Tu sitio en el mapa</b><p class="muted small" style="margin:4px 0 0">${R.lat!=null?`Sales en el mapa de la app de tus clientes${R.address?`: ${esc(R.address)}`:''}.`:'Las personas con alergias buscan en el mapa dónde comer. Pon tu ubicación para que te encuentren.'}</p></div>
+      <div><button class="btn ${R.lat!=null?'':'red'}" onclick="go('sitio')">${R.lat!=null?'Cambiar mis datos del mapa':'Ponerme en el mapa'}</button></div>
+    </div>`:''}
     <div class="panel" id="histPanel" hidden>
       <div><b>Historial de cambios</b><p class="muted small" style="margin:4px 0 0">Qué se cambió en cada plato, cuándo y desde qué cuenta. Solo lo ves tú, y nadie puede retocarlo desde la app.</p></div>
       <div><button class="btn" onclick="go('historial')">Ver el historial</button></div>
@@ -1277,6 +1285,72 @@ function viewAjustes(){
   const upd = (k,v) => { R[k]=v; debounce('r'+k, ()=>persist(DB.updateRestaurant(R.id,{[k]:v}))) };
   document.getElementById('cn').oninput=e=>{ const v=e.target.value; if(!v.trim()) return; upd('name',v.trim()); document.querySelector('h1').textContent=v; document.getElementById('avatar').textContent=(v.trim()[0]||'·').toUpperCase() };
   const cp=document.getElementById('cp'); if(cp) cp.oninput=e=>upd('price',e.target.value.trim());
+}
+/* ---------- tu sitio en el mapa de los clientes ---------- */
+async function viewSitio(){
+  const on=R.lat!=null; let pos=on?{lat:R.lat,lng:R.lng}:null, map=null, pin=null;
+  const head=`<section><button class="btn quiet" style="padding-left:0" onclick="go('ajustes')">← Ajustes</button><div class="kicker">Lo ven tus clientes</div><h1>Tu sitio en <em>el mapa</em></h1></section>`;
+  if(user.anon){
+    app.innerHTML=`${head}<div class="panel"><div><b>Primero, guarda tu restaurante</b><p class="muted small" style="margin:4px 0 0">Estás probando sin cuenta, y en el mapa solo salen restaurantes con un correo confirmado. Puedes ponerlo en Ajustes sin perder nada.</p></div><div><button class="btn red" onclick="go('ajustes')">Ir a Ajustes</button></div></div>`;
+    return;
+  }
+  app.innerHTML=`${head}
+    <form class="panel" id="place" novalidate>
+      <div class="field"><label for="pa">Dirección</label><input id="pa" maxlength="160" autocomplete="street-address" value="${esc(R.address||'')}" placeholder="Calle Mayor 5, Zaragoza"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="btn dark" id="pfind">Buscar esta dirección</button><button type="button" class="btn" id="phere">Estoy en el local: usar mi ubicación</button></div>
+      <div id="pops" role="group" aria-label="Direcciones encontradas" style="display:grid;gap:8px" hidden></div>
+      <div><div class="pinmap" id="pmap"><span class="spinner"></span></div>
+      <p class="muted small" id="phint" aria-live="polite" style="margin:8px 2px 0"></p></div>
+      <div class="field"><label for="pt">Teléfono (opcional)</label><input id="pt" type="tel" maxlength="20" autocomplete="tel" value="${esc(R.phone||'')}" placeholder="976 00 00 00"></div>
+      <div class="field"><label for="ph">Horario (opcional)</label><input id="ph" maxlength="120" value="${esc(R.hours||'')}" placeholder="De martes a domingo, de 13:00 a 16:00"></div>
+      <p class="muted small" style="margin:0">Estos datos son públicos. También se verán tu nota en alergias y si recibes avisos de las mesas en cocina${'tables' in R?` (ahora, <b>${R.tables?'sí':'no'}</b>; se cambia en la pestaña del QR)`:''}. Las direcciones se buscan en OpenStreetMap.</p>
+      <div class="err" id="perr" hidden></div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn red" id="psave">${on?'Guardar cambios':'Ponerme en el mapa'}</button>${on?'<button type="button" class="btn quiet" id="pdel" style="color:var(--tomato)">Quitarme del mapa</button>':''}</div>
+    </form>`;
+  const $=id=>document.getElementById(id), form=$('place'), alive=()=>form.isConnected, hint=t=>{ $('phint').textContent=t };
+  const fail=t=>{ $('perr').textContent=t; $('perr').hidden=false };
+  const paint=()=>{ $('psave').disabled=!pos; hint(pos?'Comprueba que la chincheta está en tu puerta. Si no, arrástrala o toca el sitio correcto.':'Busca tu dirección, usa tu ubicación o toca tu local en el mapa.') };
+  const put=(p,zoom)=>{
+    pos={lat:+p.lat.toFixed(6), lng:+p.lng.toFixed(6)};
+    if(map){
+      if(!pin){ pin=L.marker(pos,{draggable:true, title:'Tu restaurante', icon:L.divIcon({className:'', html:'<div class="pinb"></div>', iconSize:[34,34], iconAnchor:[17,41]})}).addTo(map); pin.on('dragend',()=>put(pin.getLatLng())) }
+      pin.setLatLng(pos); if(zoom) map.setView(pos,zoom);
+    }
+    paint();
+  };
+  const busy=async(b,fn)=>{ b.disabled=true; $('perr').hidden=true; try{ await fn() }catch(e){ if(alive()) fail(e.message) }finally{ b.disabled=false } };
+  $('pfind').onclick=e=>busy(e.currentTarget, async()=>{
+    const q=$('pa').value.trim(); if(!q) return $('pa').focus();
+    const l=await findAddress(q), box=$('pops'); if(!alive()) return;
+    box.hidden=l.length<2; box.innerHTML="";
+    if(!l.length) throw new Error('No encontramos esa dirección. Añade la ciudad o toca tu local en el mapa.');
+    if(l.length===1) return put(l[0],18);
+    box.innerHTML=`<span class="small"><b>¿Cuál es la tuya?</b> Si no está, escribe la calle con número y ciudad, o toca tu local en el mapa.</span>${l.map((x,i)=>`<button type="button" class="btn" style="justify-content:flex-start;text-align:left;border-radius:14px" data-i="${i}">${esc(x.n)}</button>`).join('')}`;
+    box.onclick=e=>{ const b=e.target.closest('[data-i]'); if(!b) return; const x=l[b.dataset.i]; box.hidden=true; put(x,18) };
+  });
+  $('pa').onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); $('pfind').click() } };
+  $('phere').onclick=e=>busy(e.currentTarget, async()=>{
+    const p=await whereAmI(); if(!alive()) return; put(p,18);
+    if(p.acc>100) hint('Tu ubicación no es muy exacta. Mueve la chincheta hasta tu puerta.');
+    if(!$('pa').value.trim()){ const a=await addressAt(p).catch(()=>''); if(alive() && a && !$('pa').value.trim()) $('pa').value=a.slice(0,160) }
+  });
+  form.onsubmit=async e=>{
+    e.preventDefault(); if(!pos) return;
+    const tel=$('pt').value.trim(); if(tel && !/^\+?[\d ().-]{6,20}$/.test(tel)) return fail('Ese teléfono no parece válido.');
+    const p={...pos, address:$('pa').value.trim()||null, phone:tel||null, hours:$('ph').value.trim()||null};
+    await busy($('psave'), async()=>{ await DB.savePlace(R.id,p); Object.assign(R,p); if(alive()) go('ajustes'); toast(on?'Datos del mapa guardados':'Ya sales en el mapa de tus clientes') });
+  };
+  if(on) $('pdel').onclick=e=>{
+    if(!confirm('Dejarás de salir en el mapa y se borrarán tu dirección, teléfono y horario. Tu menú y tu QR siguen igual. ¿Quitarte del mapa?')) return;
+    const p={lat:null,lng:null,address:null,phone:null,hours:null};
+    busy(e.currentTarget, async()=>{ await DB.savePlace(R.id,p); Object.assign(R,p); if(alive()) go('ajustes'); toast('Ya no sales en el mapa') });
+  };
+  paint();
+  try{
+    await loadLeaflet(); if(!alive()) return;
+    $('pmap').innerHTML=''; $('pmap').style.display='block'; map=newMap($('pmap'));
+    map.fitBounds(SPAIN); map.on('click',e=>put(e.latlng)); if(pos) put(pos,17);
+  }catch(e){ if(alive()){ $('pmap').textContent=e.message } }
 }
 /* ---------- historial de cambios (solo lectura: lo escribe la base de datos) ---------- */
 let hist={day:null, list:[], more:false};
